@@ -313,11 +313,6 @@ public final class MainMenuScreen extends Screen {
                 rightColumnX, py + 239, 0xFFDCE7F4, true);
         widthX = rightColumnX; widthY = py + 264; widthW = rightColumnW;
         drawSlider(ctx, widthX, widthY, widthW, (c.cardWidth - 150) / 170f, accent());
-        Ui.roundedRect(ctx, rightColumnX, py + 302, rightColumnW, 41, 9, 0x332D4055);
-        Ui.roundedRect(ctx, rightColumnX + 12, py + 313, 17, 17, 5, tint(accent(), 255));
-        String accentLabel = "ТЕКУЩИЙ АКЦЕНТ  " + c.accentColor.toUpperCase(Locale.ROOT);
-        ctx.drawText(textRenderer, textRenderer.trimToWidth(accentLabel, rightColumnW - 48),
-                rightColumnX + 40, py + 317, 0xFFDCE7F4, false);
     }
 
     private void drawSlider(DrawContext ctx, int x, int y, int w, float value, int color) {
