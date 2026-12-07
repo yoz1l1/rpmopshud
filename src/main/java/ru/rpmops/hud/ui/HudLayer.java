@@ -145,7 +145,7 @@ public final class HudLayer {
         ctx.drawBorder(x + 14, y + 23, 34, 34, 0x885B7894);
         // Universal RP-terminal glyph from the server resource pack.
         Ui.roundedRect(ctx, x + 19, y + 27, 24, 25, 6, 0xFF0B1727);
-        ctx.drawText(tr, "쮆", x + 23, y + 31, 0xFFE6F7FF, false);
+        ctx.drawText(tr, "◆", x + 23, y + 31, 0xFFE6F7FF, false);
         Ui.roundedRect(ctx, x + 37, y + 26, 6, 6, 3, 0xFF55D8FF);
         ctx.drawText(tr, "RPM OPS", x + 58, y + 29, 0xFFF2F6FC, true);
         ctx.drawText(tr, "DISPATCH  /  LIVE MONITOR", x + 58, y + 43, 0xFF91A6BD, false);
@@ -188,12 +188,12 @@ public final class HudLayer {
         ctx.getMatrices().pop();
         ctx.fill(x + 14, y + 65, x + W - 14, y + 66, 0x554D6C82);
         if (mediaProfile) {
-            ctx.drawText(tr, "쮆 MEDIA  /  ОБЪЯВЛЕНИЯ", x + 18, y + 76, 0xFFB4C7D7, false);
+            ctx.drawText(tr, "◈  MEDIA  /  ОБЪЯВЛЕНИЯ", x + 18, y + 76, 0xFFB4C7D7, false);
             ctx.drawText(tr, ads > 0 ? String.valueOf(ads) : "—", x + W - 34, y + 76,
                     ads > 0 ? 0xFFFFCB73 : 0xFF91A2B1, true);
         } else {
             String callsLabel = cpdProfile ? "CPD  /  ВЫЗОВЫ" : "HOSPITAL  /  ВЫЗОВЫ";
-            String factionGlyph = hospitalProfile ? "쮧 " : cpdProfile ? "쮇 " : "쮆 ";
+            String factionGlyph = hospitalProfile ? "+  " : cpdProfile ? "◇  " : "•  ";
             ctx.drawText(tr, factionGlyph + callsLabel, x + 18, y + 76, 0xFFB4C7D7, false);
             ctx.drawText(tr, String.valueOf(calls), x + W - 34, y + 76,
                     calls > 0 ? 0xFF64E0B4 : 0xFF91A2B1, true);
