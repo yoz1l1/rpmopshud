@@ -57,10 +57,12 @@ public final class RpmOpsHudClient implements ClientModInitializer {
     }
 
     private static void tick(MinecraftClient mc) {
-        if (mc.player == null) return;
-        CARDS.tick();
+        // These state machines must also tick while disconnected: otherwise a pending
+        // accept/editor send can remain stuck forever after leaving a server.
         ACCEPTOR.tick(mc);
         AdSender.tick(mc);
+        if (mc.player == null) return;
+        CARDS.tick();
 
         while (KEY_MENU.wasPressed()) {
             if (mc.currentScreen == null) mc.setScreen(new MainMenuScreen());
