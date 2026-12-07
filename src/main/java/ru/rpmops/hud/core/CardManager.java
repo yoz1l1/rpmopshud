@@ -120,6 +120,11 @@ public final class CardManager {
         return Math.max(0, total - visible().size());
     }
 
+    /** Drop server-specific cards when the client disconnects. */
+    public void clear() {
+        cards.clear();
+    }
+
     public int activeCount() {
         int n = 0;
         for (CallCard c : cards) {
