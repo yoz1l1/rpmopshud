@@ -61,7 +61,10 @@ public final class RpmOpsHudClient implements ClientModInitializer {
         // accept/editor send can remain stuck forever after leaving a server.
         ACCEPTOR.tick(mc);
         AdSender.tick(mc);
-        if (mc.player == null) return;
+        if (mc.player == null) {
+            CARDS.clear(); // Calls belong to the server session that produced them.
+            return;
+        }
         CARDS.tick();
 
         while (KEY_MENU.wasPressed()) {
