@@ -53,6 +53,7 @@ public final class MainMenuScreen extends Screen {
         buttons.clear();
         int x = px + 34, y = py + 148, w = pw - 68;
         if (page.equals("Обзор")) {
+            y = py + 190;
             add(x, y, w, "НЕ БЕСПОКОИТЬ     " + (RpmOpsHudClient.config.dnd ? "ВКЛЮЧЕНО" : "ВЫКЛЮЧЕНО"),
                     RpmOpsHudClient.config.dnd ? 0xFF1E594D : 0xFF202D40, () -> {
                         RpmOpsHudClient.toggleDnd();
@@ -62,6 +63,7 @@ public final class MainMenuScreen extends Screen {
             add(x, y, w, "РАБОЧИЙ ПРОФИЛЬ: " + RpmOpsHudClient.config.activeProfile.toUpperCase(Locale.ROOT),
                     0xFF202D40, () -> setPage("Профили"));
         } else if (page.equals("Вызовы")) {
+            y = py + 190;
             List<ru.rpmops.hud.model.CallCard> calls = RpmOpsHudClient.CARDS.visible();
             if (calls.isEmpty()) {
                 add(x, y, w, "НЕТ АКТИВНЫХ ВЫЗОВОВ", 0xFF1C3B37, () -> {});
