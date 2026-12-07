@@ -78,6 +78,12 @@ public final class CallAcceptor {
         }
 
         Slot slot = matches.get(0);
+        if (mc.interactionManager == null || mc.player.currentScreenHandler != hs.getScreenHandler()) {
+            target.setState(State.ACTIVE, now);
+            target.setNote("Меню изменилось. Повторите принятие вручную.", 4000);
+            reset();
+            return;
+        }
         mc.interactionManager.clickSlot(hs.getScreenHandler().syncId, slot.id, 0, SlotActionType.PICKUP, mc.player);
         mc.player.closeHandledScreen();
         target.clickedAtMs = now;
