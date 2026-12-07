@@ -11,7 +11,8 @@ public final class Ui {
         public int x, y, w, h;
         public String label;
         public int bg;
-        public boolean enabled = true;\n        public float hoverProgress = 0f;
+        public boolean enabled = true;
+        public float hoverProgress = 0f;
         public Runnable action;
 
         public Btn(int x, int y, int w, int h, String label, int bg, Runnable action) {
