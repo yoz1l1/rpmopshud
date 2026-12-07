@@ -216,15 +216,17 @@ public final class AdComposerScreen extends Screen {
         // ЛКМ по объявлению (сервер ждёт новый текст в чате), затем закрываем меню и пишем текст
         client.interactionManager.clickSlot(handler.syncId, entry.slotId, 0, SlotActionType.PICKUP, client.player);
         TemplateHistory.add(text);
-        AdSender.schedule(text, RpmOpsHudClient.config.adEditChatDelayTicks);
+        AdSender.schedule(text, RpmOpsHudClient.config.adEditChatDelayTicks, client.getNetworkHandler());
         client.player.closeHandledScreen();
+        client.setScreen(null);
     }
 
     /** Закрываем и серверное окно, иначе клиент и сервер расходятся по состоянию меню. */
     @Override
     public void close() {
-        if (client != null && client.player != null) client.player.closeHandledScreen();
-        else super.close();
+        if (client == null) return;
+        if (client.player != null) client.player.closeHandledScreen();
+        client.setScreen(null);
     }
 
     @Override
