@@ -147,9 +147,9 @@ public final class HudLayer {
         ctx.drawText(tr, "RPM OPS", x + 58, y + 29, 0xFFF2F6FC, true);
         ctx.drawText(tr, "DISPATCH  /  LIVE MONITOR", x + 58, y + 43, 0xFF91A6BD, false);
         // Dynamic Island doubles as a compact live-status display.
-        int islandX = x + W / 2 - 61;
-        Ui.roundedRect(ctx, islandX, y + 1, 122, 19, 10, 0xFF03060B);
-        boolean hasActivity = calls > 0 || ads > 0;
+        int islandW = 142;
+        int islandX = x + (W - islandW) / 2;
+        Ui.roundedRect(ctx, islandX, y + 1, islandW, 20, 10, 0xFF03060B);
         int dotColor = cfg.dnd ? 0xFF8A9AAA : calls > 0 ? 0xFFFF777F : ads > 0 ? 0xFFFFC56D : 0xFF69DDB4;
         int blink = (int)(Math.sin(time / 260.0) * 22 + 232);
         Ui.roundedRect(ctx, islandX + 9, y + 7, 6, 6, 3, (blink << 24) | (dotColor & 0xFFFFFF));
@@ -164,9 +164,9 @@ public final class HudLayer {
         float gearScale = 1f + gearHoverProgress * 0.055f;
         int gearX = x + W - 43, gearY = y + 19;
         ctx.getMatrices().push();
-        ctx.getMatrices().translate(gearX + 19, gearY + 18, 0);
+        ctx.getMatrices().translate(gearX + 16, gearY + 15, 0);
         ctx.getMatrices().scale(gearScale, gearScale, 1f);
-        ctx.getMatrices().translate(-(gearX + 19), -(gearY + 18), 0);
+        ctx.getMatrices().translate(-(gearX + 16), -(gearY + 15), 0);
         Ui.roundedRect(ctx, gearX, gearY, 32, 30, 10,
                 blend(0xFF16263A, 0xFF304966, gearHoverProgress));
         // Compact, centered gear glyph drawn from primitives (font-independent).
