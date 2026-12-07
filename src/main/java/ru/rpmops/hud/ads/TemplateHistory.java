@@ -33,7 +33,10 @@ public final class TemplateHistory {
             if (Files.exists(p)) {
                 List<String> l = GSON.fromJson(Files.readString(p, StandardCharsets.UTF_8),
                         new TypeToken<List<String>>() {}.getType());
-                if (l != null) items.addAll(l);
+                if (l != null) {
+                    for (String item : l) if (item != null && !item.isBlank()) items.add(item);
+                    while (items.size() > MAX) items.remove(items.size() - 1);
+                }
             }
         } catch (Exception e) {
             RpmOpsHudClient.LOG.error("Не удалось прочитать историю шаблонов", e);
@@ -53,6 +56,7 @@ public final class TemplateHistory {
         items.add(0, t);
         while (items.size() > MAX) items.remove(items.size() - 1);
         try {
+            Files.createDirectories(path().getParent());
             Files.writeString(path(), GSON.toJson(items), StandardCharsets.UTF_8);
         } catch (Exception e) {
             RpmOpsHudClient.LOG.error("Не удалось сохранить историю шаблонов", e);
