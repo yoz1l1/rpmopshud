@@ -19,7 +19,7 @@ import java.util.regex.PatternSyntaxException;
 /** Настройки мода. Файл: config/rpmopshud.json (правится руками, перечитывается при запуске игры). */
 public final class HudConfig {
     public static final String DEFAULT_CALL_PATTERN =
-            "\\[ВЫЗОВЫ\\s+([^\\]]+)\\]\\s*В вашу фракцию поступил вызов от\\s+(.+?)\\s+по причине\\s+(.+?)\\.?\\s*$";
+            "\\[ВЫЗОВЫ\\s+([^\\]]+)\\]\\s*.*?поступил\\s+вызов\\s+от\\s+(.+?)\\s+по\\s+причине\\s+(.+?)\\s*[.!]?\\s*$";
     public static final String DEFAULT_ACCEPTED_PATTERN =
             "\\[ВЫЗОВЫ\\s+([^\\]]+)\\]\\s*Сотрудник\\s+(.+?)\\s+принял вызов";
 
