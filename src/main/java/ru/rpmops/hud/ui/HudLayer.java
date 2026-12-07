@@ -6,8 +6,8 @@ import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.screen.ChatScreen;
+import org.lwjgl.glfw.GLFW;
 import ru.rpmops.hud.RpmOpsHudClient;
 import ru.rpmops.hud.ads.AdBoardPanel;
 import ru.rpmops.hud.config.HudConfig;
@@ -17,16 +17,19 @@ import java.util.List;
 
 public final class HudLayer {
     private HudLayer() {}
-    private static final int W = 220;
-    private static final int H = 82;
-    private static final int MARGIN = 10;
+    private static final int W = 232, H = 88, MARGIN = 12;
+    private static boolean dragging;
+    private static boolean moved;
+    private static double grabX, grabY;
+    private static int dragStartX, dragStartY;
+    private static long lastSave;
 
     public static void register() {
         HudRenderCallback.EVENT.register((ctx, tickDelta) -> render(ctx));
         ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
             if (!(screen instanceof ChatScreen)) return;
-            ScreenEvents.afterRender(screen).register((s, ctx, mx, my, delta) -> renderChatDevice(client, ctx));
-            ScreenMouseEvents.allowMouseClick(screen).register((s, mx, my, button) -> !handleDeviceClick(client, mx, my, button, width, height));
+            ScreenEvents.afterRender(screen).register((s, ctx, mx, my, delta) -> renderChatDevice(client, ctx, mx, my));
+            ScreenMouseEvents.allowMouseClick(screen).register((s, mx, my, button) -> !beginDeviceDrag(client, mx, my, button, width, height));
         });
     }
 
@@ -36,15 +39,13 @@ public final class HudLayer {
         HudConfig cfg = RpmOpsHudClient.config;
         TextRenderer tr = mc.textRenderer;
         if (cfg.dnd) {
-            CardRenderer.drawCompact(ctx, tr, cfg.hudX, cfg.hudY,
-                    RpmOpsHudClient.CARDS.activeCount());
+            CardRenderer.drawCompact(ctx, tr, cfg.hudX, cfg.hudY, RpmOpsHudClient.CARDS.activeCount());
             return;
         }
         long now = System.currentTimeMillis();
         List<CallCard> list = RpmOpsHudClient.CARDS.visible();
         if (list.isEmpty()) return;
-        int x = cfg.hudX;
-        int y = cfg.hudY;
+        int x = cfg.hudX, y = cfg.hudY;
         for (CallCard c : list) {
             CardRenderer.draw(ctx, tr, c, x, y, cfg.cardWidth, false, 0, 0, null, now);
             y += CardRenderer.H + CardRenderer.GAP;
@@ -53,43 +54,74 @@ public final class HudLayer {
         if (over > 0) CardRenderer.drawOverflow(ctx, tr, x, y, over);
     }
 
-    private static int x(int width) { return width - W - MARGIN; }
-    private static int y(int height) { return height - H - MARGIN; }
-
-    private static void renderChatDevice(MinecraftClient mc, DrawContext ctx) {
-        if (mc.player == null || mc.options.hudHidden) return;
-        int x = x(mc.getWindow().getScaledWidth());
-        int y = y(mc.getWindow().getScaledHeight());
-        int calls = RpmOpsHudClient.CARDS.activeCount();
-        int ads = AdBoardPanel.cachedCount();
-        TextRenderer tr = mc.textRenderer;
-
-        ctx.fill(x, y, x + W, y + H, 0xE8101722);
-        ctx.fill(x, y, x + W, y + 3, 0xFF36A3D9);
-        ctx.drawBorder(x, y, W, H, 0xAA6B849B);
-        ctx.fill(x + 8, y + 8, x + 24, y + 24, 0xFF173B52);
-        ctx.drawText(tr, "R", x + 13, y + 12, 0xFF7DD3FC, true);
-        ctx.drawText(tr, "RPM OPS  /  DISPATCH", x + 30, y + 9, 0xFFE6EDF3, false);
-        ctx.drawText(tr, "LIVE MONITOR", x + 30, y + 20, 0xFF7D91A5, false);
-        ctx.fill(x + 8, y + 34, x + W - 8, y + 35, 0x334F6478);
-        ctx.drawText(tr, "ВЫЗОВЫ", x + 10, y + 42, 0xFF9AAFC2, false);
-        ctx.drawText(tr, String.valueOf(calls), x + 70, y + 42, calls > 0 ? 0xFF55D6A7 : 0xFF8B949E, true);
-        ctx.drawText(tr, "СМИ*", x + 112, y + 42, 0xFF9AAFC2, false);
-        ctx.drawText(tr, ads > 0 ? String.valueOf(ads) : "—", x + 145, y + 42, ads > 0 ? 0xFFFFC66D : 0xFF8B949E, true);
-        String status = calls > 0 ? "Есть активные обращения" : (ads > 0 ? "Очередь СМИ: последнее сканирование" : "Нет сохранённой очереди СМИ");
-        ctx.drawText(tr, tr.trimToWidth(status, W - 20), x + 10, y + 58, 0xFFB7C7D6, false);
-        ctx.fill(x + W - 25, y + 8, x + W - 10, y + 23, 0xFF1F6FEB);
-        ctx.drawText(tr, "⚙", x + W - 22, y + 11, 0xFFFFFFFF, false);
+    private static int deviceX(int width) {
+        int value = RpmOpsHudClient.config.deviceX;
+        return Math.max(4, Math.min(width - W - 4, value < 0 ? width - W - MARGIN : value));
+    }
+    private static int deviceY(int height) {
+        int value = RpmOpsHudClient.config.deviceY;
+        return Math.max(4, Math.min(height - H - 4, value < 0 ? height - H - MARGIN : value));
     }
 
-    private static boolean handleDeviceClick(MinecraftClient mc, double mx, double my, int button, int width, int height) {
-        if (button != 0) return false;
-        int x = x(width);
-        int y = y(height);
-        if (mx >= x && mx <= x + W && my >= y && my <= y + H) {
-            mc.setScreen(new MainMenuScreen());
-            return true;
+    private static boolean beginDeviceDrag(MinecraftClient mc, double mx, double my, int button, int width, int height) {
+        if (button != 0 || mc.player == null) return false;
+        int x = deviceX(width), y = deviceY(height);
+        if (mx < x || mx > x + W || my < y || my > y + H) return false;
+        dragging = true; moved = false;
+        grabX = mx - x; grabY = my - y;
+        dragStartX = x; dragStartY = y;
+        return true;
+    }
+
+    private static void renderChatDevice(MinecraftClient mc, DrawContext ctx, double mx, double my) {
+        if (mc.player == null || mc.options.hudHidden) return;
+        int sw = mc.getWindow().getScaledWidth(), sh = mc.getWindow().getScaledHeight();
+        if (dragging) {
+            boolean down = GLFW.glfwGetMouseButton(mc.getWindow().getHandle(), GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
+            if (down) {
+                int nx = Math.max(4, Math.min(sw - W - 4, (int)(mx - grabX)));
+                int ny = Math.max(4, Math.min(sh - H - 4, (int)(my - grabY)));
+                if (Math.abs(nx - dragStartX) + Math.abs(ny - dragStartY) > 3) moved = true;
+                RpmOpsHudClient.config.deviceX = nx;
+                RpmOpsHudClient.config.deviceY = ny;
+            } else {
+                dragging = false;
+                RpmOpsHudClient.config.save();
+                if (!moved) mc.setScreen(new MainMenuScreen());
+            }
         }
-        return false;
+        HudConfig cfg = RpmOpsHudClient.config;
+        int x = deviceX(sw), y = deviceY(sh);
+        int calls = RpmOpsHudClient.CARDS.activeCount(), ads = AdBoardPanel.cachedCount();
+        TextRenderer tr = mc.textRenderer;
+        long time = System.currentTimeMillis();
+        int glow = 0xFF42C9EE;
+        int pulse = (int)(Math.sin(time / 430.0) * 13 + 28);
+        ctx.fill(x - 1, y - 1, x + W + 1, y + H + 1, 0xAA07101B);
+        ctx.fill(x, y, x + W, y + H, 0xF20E1927);
+        ctx.fill(x, y, x + W, y + 3, glow);
+        ctx.fill(x, y + 3, x + 3, y + H - 3, 0xFF236A88);
+        ctx.drawBorder(x, y, W, H, 0xAA47718A);
+        ctx.fill(x + 12, y + 11, x + 38, y + 37, 0xFF12394D);
+        ctx.fill(x + 12, y + 11, x + 38, y + 13, 0xFF42C9EE);
+        ctx.drawText(tr, "R", x + 21, y + 18, 0xFF9BEAFF, true);
+        ctx.drawText(tr, "RPM OPS", x + 48, y + 10, 0xFFF0F7FC, true);
+        ctx.drawText(tr, "DISPATCH  /  LIVE MONITOR", x + 48, y + 23, 0xFF83A2B9, false);
+        ctx.fill(x + W - 25, y + 13, x + W - 13, y + 25, 0xFF17465D);
+        ctx.fill(x + W - 22, y + 16, x + W - 16, y + 22, 0xFF6CE3B0);
+        ctx.fill(x + 12, y + 44, x + W - 12, y + 45, 0x554D6C82);
+        ctx.drawText(tr, "✚  ВЫЗОВЫ", x + 14, y + 54, 0xFFB4C7D7, false);
+        ctx.drawText(tr, String.valueOf(calls), x + 92, y + 54, calls > 0 ? 0xFF64E0B4 : 0xFF91A2B1, true);
+        ctx.drawText(tr, "▣  СМИ", x + 125, y + 54, 0xFFB4C7D7, false);
+        ctx.drawText(tr, ads > 0 ? String.valueOf(ads) : "—", x + 184, y + 54, ads > 0 ? 0xFFFFCB73 : 0xFF91A2B1, true);
+        String status = dragging && moved ? "ПЕРЕМЕЩЕНИЕ ПАНЕЛИ" :
+                calls > 0 ? "Есть активные обращения" : ads > 0 ? "Очередь СМИ: последнее сканирование" : "Система готова к работе";
+        ctx.fill(x + 12, y + 75, x + 19, y + 82, 0xFF1F705B);
+        ctx.fill(x + 14, y + 77, x + 17, y + 80, 0xFF75E6B9);
+        ctx.drawText(tr, tr.trimToWidth(status, W - 42), x + 25, y + 75, 0xFF9DB3C5, false);
+        if (calls > 0) ctx.fill(x + 88, y + 53, x + 90, y + 63, 0xFF55DDAE);
+        if (ads > 0) ctx.fill(x + 180, y + 53, x + 182, y + 63, 0xFFFFC66D);
+        if (dragging) ctx.drawBorder(x - 2, y - 2, W + 4, H + 4, 0xFF68DFFF);
+        if (time - lastSave > 1000 && !dragging) lastSave = time;
     }
 }
