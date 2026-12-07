@@ -66,17 +66,18 @@ public final class CallAcceptor {
         }
         itemTicks++;
 
-        Slot slot = find(mc, hs, target.caller);
-        if (slot == null) {
+        java.util.List<Slot> matches = findAll(mc, hs, target.caller);
+        if (matches.size() != 1) {
             if (itemTicks < 6) return; // предметы могут прийти на пару тиков позже окна
             mc.player.closeHandledScreen();
             target.by = "";
             target.setState(State.FAILED, now);
-            target.setNote("Вызов уже принят или истёк", 3500);
+            target.setNote(matches.isEmpty() ? "Вызов уже принят или истёк" : "Несколько совпадений. Откройте /calls вручную", 3500);
             reset();
             return;
         }
 
+        Slot slot = matches.get(0);
         mc.interactionManager.clickSlot(hs.getScreenHandler().syncId, slot.id, 0, SlotActionType.PICKUP, mc.player);
         mc.player.closeHandledScreen();
         target.clickedAtMs = now;
@@ -89,14 +90,16 @@ public final class CallAcceptor {
         target = null;
     }
 
-    private static Slot find(MinecraftClient mc, HandledScreen<?> hs, String caller) {
-        String needle = caller.toLowerCase(Locale.ROOT);
+    private static java.util.List<Slot> findAll(MinecraftClient mc, HandledScreen<?> hs, String caller) {
+        String needle = caller == null ? "" : caller.trim().toLowerCase(Locale.ROOT);
+        java.util.List<Slot> matches = new java.util.ArrayList<>();
+        if (needle.isEmpty()) return matches;
         for (Slot s : hs.getScreenHandler().slots) {
             if (s.inventory instanceof PlayerInventory) continue;
             ItemStack st = s.getStack();
             if (st.isEmpty()) continue;
-            if (ItemText.joined(mc, st).toLowerCase(Locale.ROOT).contains(needle)) return s;
+            if (ItemText.joined(mc, st).toLowerCase(Locale.ROOT).contains(needle)) matches.add(s);
         }
-        return null;
+        return matches;
     }
 }
