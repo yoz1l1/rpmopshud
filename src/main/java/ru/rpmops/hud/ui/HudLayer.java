@@ -20,6 +20,7 @@ public final class HudLayer {
     private static final int W = 232, H = 88, MARGIN = 12;
     private static boolean dragging;
     private static boolean moved;
+    private static boolean gearClick;
     private static double grabX, grabY;
     private static int dragStartX, dragStartY;
     private static long lastSave;
@@ -68,6 +69,7 @@ public final class HudLayer {
         int x = deviceX(width), y = deviceY(height);
         if (mx < x || mx > x + W || my < y || my > y + H) return false;
         dragging = true; moved = false;
+        gearClick = mx >= x + W - 34 && mx <= x + W - 8 && my >= y + 7 && my <= y + 33;
         grabX = mx - x; grabY = my - y;
         dragStartX = x; dragStartY = y;
         return true;
@@ -87,7 +89,8 @@ public final class HudLayer {
             } else {
                 dragging = false;
                 RpmOpsHudClient.config.save();
-                if (!moved) mc.setScreen(new MainMenuScreen());
+                if (!moved) mc.setScreen(gearClick ? new MainMenuScreen("Внешний вид") : new MainMenuScreen());
+                gearClick = false;
             }
         }
         HudConfig cfg = RpmOpsHudClient.config;
@@ -107,8 +110,9 @@ public final class HudLayer {
         ctx.drawText(tr, "R", x + 21, y + 18, 0xFF9BEAFF, true);
         ctx.drawText(tr, "RPM OPS", x + 48, y + 10, 0xFFF0F7FC, true);
         ctx.drawText(tr, "DISPATCH  /  LIVE MONITOR", x + 48, y + 23, 0xFF83A2B9, false);
-        ctx.fill(x + W - 25, y + 13, x + W - 13, y + 25, 0xFF17465D);
-        ctx.fill(x + W - 22, y + 16, x + W - 16, y + 22, 0xFF6CE3B0);
+        ctx.fill(x + W - 34, y + 7, x + W - 8, y + 33, 0xFF142C3D);
+        ctx.drawBorder(x + W - 34, y + 7, 26, 26, 0x665CCBEA);
+        ctx.drawText(tr, "⚙", x + W - 28, y + 15, gearClick ? 0xFFFFFFFF : 0xFF9BEAFF, true);
         ctx.fill(x + 12, y + 44, x + W - 12, y + 45, 0x554D6C82);
         ctx.drawText(tr, "✚  ВЫЗОВЫ", x + 14, y + 54, 0xFFB4C7D7, false);
         ctx.drawText(tr, String.valueOf(calls), x + 92, y + 54, calls > 0 ? 0xFF64E0B4 : 0xFF91A2B1, true);
