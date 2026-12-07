@@ -122,12 +122,11 @@ public final class HudLayer {
         boolean cpdProfile = profile.contains("цпд") || profile.contains("полиц");
         boolean hospitalProfile = profile.contains("больниц") || profile.contains("мед");
         boolean callProfile = !mediaProfile;
-        int calls = callProfile ? (int)RpmOpsHudClient.CARDS.visible().stream()
-                .filter(card -> {
-                    String faction = card.faction == null ? "" : card.faction.toLowerCase(java.util.Locale.ROOT);
-                    return cpdProfile ? (faction.contains("цпд") || faction.contains("полиц")) :
-                            hospitalProfile ? (faction.contains("больниц") || faction.contains("мед")) : true;
-                }).count() : 0;
+        int calls = !callProfile ? 0 : cpdProfile
+                ? RpmOpsHudClient.CARDS.activeCountForFaction("цпд", "полиц")
+                : hospitalProfile
+                ? RpmOpsHudClient.CARDS.activeCountForFaction("больниц", "мед")
+                : RpmOpsHudClient.CARDS.activeCount();
         int ads = mediaProfile ? AdBoardPanel.cachedCount() : 0;
         TextRenderer tr = mc.textRenderer;
         long time = System.currentTimeMillis();
@@ -162,7 +161,7 @@ public final class HudLayer {
         String factionLabel = mediaProfile ? "MEDIA" : cpdProfile ? "CPD" : hospitalProfile ? "HOSPITAL" : "RPM OPS";
         String islandText = cfg.dnd ? "FOCUS  /  DND" :
                 calls > 0 ? factionLabel + "  /  " + calls + " ACTIVE" :
-                ads > 0 ? "MEDIA  /  " + ads + " ACTIVE" : factionLabel + "  /  READY";
+                ads > 0 ? "MEDIA  /  " + ads + " SCANNED" : factionLabel + "  /  READY";
         String islandLabel = tr.trimToWidth(islandText, 112);
         ctx.drawText(tr, islandLabel, islandX + 20, y + 7, 0xFFB8C8D8, true);
         boolean gearHover = mx >= x + W - 43 && mx <= x + W - 11 && my >= y + 19 && my <= y + 49;
