@@ -203,9 +203,9 @@ public final class HudConfig {
 
     private static List<FactionStyle> defaultStyles() {
         List<FactionStyle> l = new ArrayList<>();
-        l.add(new FactionStyle("Больница", "#E5484D", "+"));
-        l.add(new FactionStyle("ЦПД", "#3B82F6", "Ц"));
-        l.add(new FactionStyle("Полиц", "#3B82F6", "П"));
+        l.add(new FactionStyle("Больница", "#E5484D", "쮧"));
+        l.add(new FactionStyle("ЦПД", "#3B82F6", "쮇"));
+        l.add(new FactionStyle("Полиц", "#3B82F6", "쮇"));
         return l;
     }
 
