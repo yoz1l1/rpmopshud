@@ -17,6 +17,9 @@ public final class MainMenuScreen extends Screen {
     private int px, py, pw, ph;
     private boolean draggingPanel, draggingOpacity, draggingBrightness, draggingWidth;
     private double dragX, dragY;
+    private long openedAt, profileAnimAt, profileNoticeAt, pageChangedAt;
+    private double profilePosition, profileFrom, profileTo;
+    private String profileNotice = "";
     private final List<Ui.Btn> buttons = new ArrayList<>();
     private int paletteX, paletteY, paletteW, paletteH;
     private int opacityX, opacityY, opacityW;
@@ -36,6 +39,9 @@ public final class MainMenuScreen extends Screen {
         ph = Math.min(470, height - 24);
         px = (width - pw) / 2;
         py = (height - ph) / 2;
+        openedAt = pageChangedAt = System.currentTimeMillis();
+        profilePosition = profileIndex(RpmOpsHudClient.config.activeProfile);
+        profileFrom = profileTo = profilePosition;
         rebuildButtons();
     }
 
@@ -73,24 +79,14 @@ public final class MainMenuScreen extends Screen {
                 }
             }
         } else if (page.equals("Профили")) {
-            int index = 0;
-            for (HudConfig.Profile profile : RpmOpsHudClient.config.profiles) {
-                if (profile == null) continue;
-                final String name = profile.name;
-                boolean active = name.equals(RpmOpsHudClient.config.activeProfile);
-                add(x, y, w, (active ? "●  " : "○  ") + name.toUpperCase(Locale.ROOT) +
-                        (active ? "     /     АКТИВЕН" : "     /     ПЕРЕКЛЮЧИТЬ"),
-                        active ? 0xFF17465A : 0xFF202D40, () -> RpmOpsHudClient.setProfile(name));
-                y += 52;
-                index++;
-            }
+            // Animated three-card profile carousel is rendered independently.
         } else if (page.equals("Персонализация")) {
             HudConfig c = RpmOpsHudClient.config;
-            add(x + 330, y + 58, w - 330, "ЗВУК УВЕДОМЛЕНИЙ: " + (c.soundEnabled ? "ВКЛ" : "ВЫКЛ"),
+            add(x + 330, y + 148, w - 330, "ЗВУК УВЕДОМЛЕНИЙ: " + (c.soundEnabled ? "ВКЛ" : "ВЫКЛ"),
                     0xFF202D40, () -> { c.soundEnabled = !c.soundEnabled; c.storeActiveProfileSettings(); c.save(); rebuildButtons(); });
-            add(x + 330, y + 110, w - 330, "ДУБЛИ В ЧАТЕ: " + (c.hideChatDuplicates ? "СКРЫВАТЬ" : "ПОКАЗЫВАТЬ"),
+            add(x + 330, y + 192, w - 330, "ДУБЛИ В ЧАТЕ: " + (c.hideChatDuplicates ? "СКРЫВАТЬ" : "ПОКАЗЫВАТЬ"),
                     0xFF202D40, () -> { c.hideChatDuplicates = !c.hideChatDuplicates; c.storeActiveProfileSettings(); c.save(); rebuildButtons(); });
-            add(x + 330, y + 162, w - 330, "СБРОСИТЬ ЦВЕТ", 0xFF303449, () -> {
+            add(x + 330, y + 236, w - 330, "СБРОСИТЬ ЦВЕТ", 0xFF303449, () -> {
                 c.accentHue = .61f; c.accentSaturation = .52f; c.accentBrightness = 1f;
                 updateAccent(); c.save();
             });
@@ -100,11 +96,13 @@ public final class MainMenuScreen extends Screen {
     private void add(int x, int y, int w, String label, int color, Runnable action) {
         buttons.add(new Ui.Btn(x, y, w, 38, label, color, action));
     }
-    private void setPage(String value) { page = value; rebuildButtons(); }
+    private void setPage(String value) { page = value; pageChangedAt = System.currentTimeMillis(); rebuildButtons(); }
 
     @Override public void render(DrawContext ctx, int mx, int my, float delta) {
         renderBackground(ctx, mx, my, delta);
         int a = accent();
+        float openT = Math.min(1f, (System.currentTimeMillis() - openedAt) / 260f);
+        float openEase = 1f - (float)Math.pow(1f - openT, 3);
         // Floating tablet body, layered glass and a restrained edge glow.
         ctx.fill(px - 5, py - 5, px + pw + 5, py + ph + 5, 0x66000000);
         int glassAlpha = 105 + RpmOpsHudClient.config.opacity * 150 / 100;
@@ -138,6 +136,7 @@ public final class MainMenuScreen extends Screen {
         ctx.fill(px + 28, py + 135, px + pw - 28, py + 136, 0x334E647D);
         ctx.drawText(textRenderer, page.toUpperCase(Locale.ROOT), px + 34, py + 151, tint(a, 255), true);
         if (page.equals("Персонализация")) renderPersonalization(ctx, mx, my);
+        else if (page.equals("Профили")) renderProfiles(ctx, mx, my);
         else if (page.equals("Руководство")) renderGuide(ctx);
         else if (page.equals("Профили")) {
             ctx.drawText(textRenderer, "Настройки каждого рабочего режима сохраняются отдельно.",
@@ -149,11 +148,117 @@ public final class MainMenuScreen extends Screen {
             ctx.drawText(textRenderer, "Обрабатывай обращения прямо отсюда. Скрытие карточки не отменяет вызов на сервере.",
                     px + 34, py + 171, 0xFF8FA1B5, false);
         }
-        for (Ui.Btn b : buttons) Ui.drawBtn(ctx, textRenderer, b, mx, my);
+        for (Ui.Btn b : buttons) Ui.drawBtn(ctx, textRenderer, b, mx, my, delta);
         ctx.drawText(textRenderer, "RPM OPS TABLET   /   " + RpmOpsHudClient.config.activeProfile.toUpperCase(Locale.ROOT),
                 px + 30, py + ph - 21, 0xFF64788E, false);
         ctx.drawText(textRenderer, "DRAG TOP BAR TO MOVE", px + pw - 180, py + ph - 21, 0xFF64788E, false);
         super.render(ctx, mx, my, delta);
+    }
+
+
+    private int profileIndex(String name) {
+        List<HudConfig.Profile> profiles = RpmOpsHudClient.config.profiles;
+        for (int i = 0; i < profiles.size(); i++)
+            if (profiles.get(i) != null && profiles.get(i).name.equals(name)) return i;
+        return 0;
+    }
+
+    private void renderProfiles(DrawContext ctx, int mx, int my) {
+        List<HudConfig.Profile> profiles = RpmOpsHudClient.config.profiles;
+        if (profiles.isEmpty()) return;
+        long now = System.currentTimeMillis();
+        double t = Math.min(1.0, (now - profileAnimAt) / 360.0);
+        double eased = 1.0 - Math.pow(1.0 - t, 3.0);
+        profilePosition = profileFrom + (profileTo - profileFrom) * eased;
+        int center = px + pw / 2, cy = py + 286;
+        ctx.drawText(textRenderer, "ВЫБЕРИ РАБОЧИЙ ПРОФИЛЬ", px + 34, py + 180, 0xFF9EB4C8, false);
+        ctx.drawText(textRenderer, "Переключение применяет отдельные настройки выбранного режима",
+                px + 34, py + 196, 0xFF738BA2, false);
+        int count = Math.min(3, profiles.size());
+        for (int i = 0; i < count; i++) {
+            double offset = i - profilePosition;
+            while (offset > count / 2.0) offset -= count;
+            while (offset < -count / 2.0) offset += count;
+            if (Math.abs(offset) > 1.05) continue;
+            double distance = Math.min(1.0, Math.abs(offset));
+            double scale = 1.0 - 0.22 * distance;
+            int cw = (int)(190 * scale), ch = (int)(136 * scale);
+            int x = center + (int)(offset * 184) - cw / 2;
+            int y = cy - ch / 2 + (int)(distance * 10);
+            boolean active = Math.abs(offset) < 0.08 && t >= 1.0;
+            boolean hover = mx >= x && mx <= x + cw && my >= y && my <= y + ch;
+            int bg = active ? 0xFF173B4B : hover ? 0xFF263B50 : 0xFF172535;
+            ctx.fill(x - 3, y - 3, x + cw + 3, y + ch + 3, active ? 0x553FBBE7 : 0x33000000);
+            ctx.fill(x, y, x + cw, y + ch, bg);
+            ctx.fill(x, y, x + cw, y + 3, active ? accent() : 0xFF35536A);
+            ctx.drawBorder(x, y, cw, ch, active ? accent() : 0x885B7894);
+            String icon = profileIcon(profiles.get(i).name);
+            ctx.drawText(textRenderer, icon, x + (cw - textRenderer.getWidth(icon)) / 2, y + 20,
+                    active ? accent() : 0xFF9BB4C8, true);
+            String name = textRenderer.trimToWidth(profiles.get(i).name, cw - 14);
+            ctx.drawText(textRenderer, name, x + (cw - textRenderer.getWidth(name)) / 2, y + 58, 0xFFF0F6FC, true);
+            String sub = profileSubtitle(profiles.get(i).name);
+            ctx.drawText(textRenderer, sub, x + (cw - textRenderer.getWidth(sub)) / 2, y + 78, 0xFF91A9BD, false);
+            if (active) {
+                String tag = "УСТАНОВЛЕН";
+                ctx.drawText(textRenderer, tag, x + (cw - textRenderer.getWidth(tag)) / 2, y + 108, 0xFF69DAB5, true);
+            }
+        }
+        if (now - profileNoticeAt < 2400 && !profileNotice.isEmpty()) {
+            float fade = Math.min(1f, (2400 - (now - profileNoticeAt)) / 350f);
+            int color = (Math.max(0, Math.min(255, (int)(255 * fade))) << 24) | 0x006FE0B2;
+            String notice = "✦  " + profileNotice;
+            String shown = textRenderer.trimToWidth(notice, pw - 68);
+            ctx.drawText(textRenderer, shown, center - textRenderer.getWidth(shown) / 2, py + 385, color, true);
+        }
+    }
+
+    private String profileIcon(String name) {
+        String n = name.toLowerCase(Locale.ROOT);
+        if (n.contains("больниц")) return "✚";
+        if (n.contains("цпд") || n.contains("полиц")) return "⚑";
+        if (n.contains("сми") || n.contains("радио")) return "◈";
+        return "◆";
+    }
+
+    private String profileSubtitle(String name) {
+        String n = name.toLowerCase(Locale.ROOT);
+        if (n.contains("больниц")) return "МЕДИЦИНА";
+        if (n.contains("цпд") || n.contains("полиц")) return "ПРАВОПОРЯДОК";
+        if (n.contains("сми") || n.contains("радио")) return "МЕДИАЦЕНТР";
+        return "РАБОЧИЙ РЕЖИМ";
+    }
+
+    private boolean clickProfile(double mx, double my) {
+        List<HudConfig.Profile> profiles = RpmOpsHudClient.config.profiles;
+        int count = Math.min(3, profiles.size());
+        if (count == 0) return false;
+        int center = px + pw / 2, cy = py + 286;
+        for (int i = 0; i < count; i++) {
+            double offset = i - profilePosition;
+            while (offset > count / 2.0) offset -= count;
+            while (offset < -count / 2.0) offset += count;
+            if (Math.abs(offset) > 1.05) continue;
+            double distance = Math.min(1.0, Math.abs(offset));
+            double scale = 1.0 - 0.22 * distance;
+            int cw = (int)(190 * scale), ch = (int)(136 * scale);
+            int x = center + (int)(offset * 184) - cw / 2;
+            int y = cy - ch / 2 + (int)(distance * 10);
+            if (mx < x || mx > x + cw || my < y || my > y + ch) continue;
+            if (Math.abs(offset) < 0.12) return true;
+            int current = profileIndex(RpmOpsHudClient.config.activeProfile);
+            int shift = i - current;
+            if (shift > count / 2) shift -= count;
+            if (shift < -count / 2) shift += count;
+            profileFrom = profilePosition;
+            profileTo = profilePosition + shift;
+            profileAnimAt = System.currentTimeMillis();
+            RpmOpsHudClient.setProfile(profiles.get(i).name);
+            profileNotice = "Профиль «" + profiles.get(i).name + "» установлен";
+            profileNoticeAt = profileAnimAt;
+            return true;
+        }
+        return false;
     }
 
     private void renderPersonalization(DrawContext ctx, int mx, int my) {
@@ -279,6 +384,7 @@ public final class MainMenuScreen extends Screen {
             if (mx >= tx && mx <= tx + tw && my >= ty && my <= ty + 34) { setPage(tab); return true; }
             tx += tw + 7;
         }
+        if (page.equals("Профили") && clickProfile(mx, my)) return true;
         if (page.equals("Персонализация")) {
             if (mx >= paletteX && mx <= paletteX + paletteW && my >= paletteY && my <= paletteY + paletteH) {
                 setPalette(mx, my); return true;
