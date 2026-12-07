@@ -107,6 +107,11 @@ public final class MainMenuScreen extends Screen {
         int a = accent();
         float openT = Math.min(1f, (System.currentTimeMillis() - openedAt) / 260f);
         float openEase = 1f - (float)Math.pow(1f - openT, 3);
+        float entranceScale = 0.965f + 0.035f * openEase;
+        ctx.getMatrices().push();
+        ctx.getMatrices().translate(width / 2.0, height / 2.0, 0);
+        ctx.getMatrices().scale(entranceScale, entranceScale, 1f);
+        ctx.getMatrices().translate(-width / 2.0, -height / 2.0, 0);
         // Floating tablet body, layered glass and a restrained edge glow.
         Ui.roundedRect(ctx, px - 5, py - 5, pw + 10, ph + 10, 24, 0x55000000);
         int glassAlpha = 105 + RpmOpsHudClient.config.opacity * 150 / 100;
@@ -156,6 +161,7 @@ public final class MainMenuScreen extends Screen {
         ctx.drawText(textRenderer, "RPM OPS TABLET   /   " + RpmOpsHudClient.config.activeProfile.toUpperCase(Locale.ROOT),
                 px + 30, py + ph - 21, 0xFF64788E, false);
         ctx.drawText(textRenderer, "DRAG TOP BAR TO MOVE", px + pw - 180, py + ph - 21, 0xFF64788E, false);
+        ctx.getMatrices().pop();
         super.render(ctx, mx, my, delta);
     }
 
