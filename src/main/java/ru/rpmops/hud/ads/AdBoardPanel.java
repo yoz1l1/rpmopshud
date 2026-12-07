@@ -84,9 +84,23 @@ public final class AdBoardPanel {
         }
     }
 
-    private static void click(MinecraftClient mc, HandledScreen<?> hs, int slotId, int button, SlotActionType type) {
-        if (mc.interactionManager == null || mc.player == null) return;
-        mc.interactionManager.clickSlot(hs.getScreenHandler().syncId, slotId, button, type, mc.player);
+    private static void performAction(MinecraftClient mc, HandledScreen<?> hs, AdEntry expected,
+                                      int button, SlotActionType type) {
+        if (mc.interactionManager == null || mc.player == null
+                || mc.currentScreen != hs
+                || mc.player.currentScreenHandler != hs.getScreenHandler()) return;
+        if (expected.slotId < 0 || expected.slotId >= hs.getScreenHandler().slots.size()) return;
+
+        Slot slot = hs.getScreenHandler().getSlot(expected.slotId);
+        ItemStack current = slot.getStack();
+        AdEntry actual = current.isEmpty() ? null
+                : AdEntry.parse(expected.slotId, ItemText.tooltip(mc, current));
+        if (actual == null || !actual.author.equals(expected.author) || !actual.text.equals(expected.text)) {
+            refresh(mc, hs);
+            RpmOpsHudClient.toast("Объявление изменилось. Обновил очередь.");
+            return;
+        }
+        mc.interactionManager.clickSlot(hs.getScreenHandler().syncId, expected.slotId, button, type, mc.player);
     }
 
     private static void render(MinecraftClient mc, HandledScreen<?> hs, DrawContext ctx, int mx, int my) {
@@ -127,11 +141,11 @@ public final class AdBoardPanel {
             boolean cAcc = confirming(slotId, 1, now);
             Ui.Btn accept = new Ui.Btn(x + 6 + wE + 4, by, wA, 14, cAcc ? "Точно?" : "Принять",
                     cAcc ? 0xFFD29922 : 0xFF238636,
-                    () -> confirmOrRun(slotId, 1, () -> click(mc, hs, slotId, 1, SlotActionType.QUICK_MOVE)));
+                    () -> confirmOrRun(slotId, 1, () -> performAction(mc, hs, e, 1, SlotActionType.QUICK_MOVE)));
             boolean cRej = confirming(slotId, 2, now);
             Ui.Btn reject = new Ui.Btn(x + 6 + wE + wA + 8, by, wR, 14, cRej ? "Точно?" : "Отказ",
                     cRej ? 0xFFD29922 : 0xFFB62324,
-                    () -> confirmOrRun(slotId, 2, () -> click(mc, hs, slotId, 1, SlotActionType.PICKUP)));
+                    () -> confirmOrRun(slotId, 2, () -> performAction(mc, hs, e, 1, SlotActionType.PICKUP)));
             for (Ui.Btn b : new Ui.Btn[] {edit, accept, reject}) {
                 Ui.drawBtn(ctx, tr, b, mx, my);
                 hits.add(b);
