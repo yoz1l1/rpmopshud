@@ -104,17 +104,17 @@ public final class MainMenuScreen extends Screen {
         float openT = Math.min(1f, (System.currentTimeMillis() - openedAt) / 260f);
         float openEase = 1f - (float)Math.pow(1f - openT, 3);
         // Floating tablet body, layered glass and a restrained edge glow.
-        ctx.fill(px - 5, py - 5, px + pw + 5, py + ph + 5, 0x66000000);
+        Ui.roundedRect(ctx, px - 5, py - 5, pw + 10, ph + 10, 24, 0x55000000);
         int glassAlpha = 105 + RpmOpsHudClient.config.opacity * 150 / 100;
-        ctx.fill(px, py, px + pw, py + ph, (glassAlpha << 24) | 0x0A101B);
-        ctx.fill(px + 2, py + 2, px + pw - 2, py + ph - 2, (glassAlpha << 24) | 0x121C2A);
-        ctx.drawBorder(px, py, pw, ph, 0xAA75859A);
-        ctx.fill(px + 1, py + 1, px + pw - 1, py + 3, tint(a, 220));
-        ctx.fill(px + 18, py + 18, px + pw - 18, py + 74, 0xAA080D15);
-        // Dynamic island.
-        int islandW = 116;
-        ctx.fill(px + (pw - islandW) / 2, py + 9, px + (pw + islandW) / 2, py + 27, 0xFF030509);
-        ctx.drawBorder(px + (pw - islandW) / 2, py + 9, islandW, 18, 0x553F5269);
+        Ui.roundedRect(ctx, px, py, pw, ph, 22, (glassAlpha << 24) | 0x0A101B);
+        Ui.roundedRect(ctx, px + 2, py + 2, pw - 4, ph - 4, 20, (glassAlpha << 24) | 0x121C2A);
+        ctx.drawBorder(px + 12, py + 1, pw - 24, ph - 2, 0x6675859A);
+        Ui.roundedRect(ctx, px + 18, py + 18, pw - 36, 56, 14, 0xAA080D15);
+        ctx.fill(px + 28, py + 2, px + pw - 28, py + 4, tint(a, 210));
+        // A wide Dynamic Island tucked against the upper glass bezel.
+        int islandW = 142;
+        Ui.roundedRect(ctx, px + (pw - islandW) / 2, py + 3, islandW, 22, 11, 0xFF030509);
+        ctx.drawBorder(px + (pw - islandW) / 2 + 8, py + 3, islandW - 16, 20, 0x443F5269);
         ctx.drawText(textRenderer, "RPM  /  OPS", px + 34, py + 31, 0xFFF3F7FC, true);
         ctx.drawText(textRenderer, "DISPATCH TABLET     •     FABRIC 1.20.4",
                 px + 34, py + 49, 0xFF8297AE, false);
@@ -127,8 +127,8 @@ public final class MainMenuScreen extends Screen {
             int tw = Math.max(76, textRenderer.getWidth(tab) + 22);
             boolean selected = page.equals(tab);
             boolean hover = mx >= tx && mx <= tx + tw && my >= ty && my <= ty + 34;
-            ctx.fill(tx, ty, tx + tw, ty + 34, selected ? tint(a, 65) : hover ? 0xFF2A384A : 0xFF182433);
-            if (selected) ctx.fill(tx + 8, ty + 31, tx + tw - 8, ty + 34, tint(a, 255));
+            Ui.roundedRect(ctx, tx, ty, tw, 34, 9, selected ? tint(a, 65) : hover ? 0xFF2A384A : 0xFF182433);
+            if (selected) Ui.roundedRect(ctx, tx + 8, ty + 30, tw - 16, 4, 2, tint(a, 255));
             ctx.drawText(textRenderer, tab, tx + 11, ty + 12, selected ? 0xFFFFFFFF : 0xFF9EADBF, false);
             tx += tw + 7;
         }
