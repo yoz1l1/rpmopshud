@@ -110,6 +110,11 @@ public final class MainMenuScreen extends Screen {
     @Override public void render(DrawContext ctx, int mx, int my, float delta) {
         renderBackground(ctx, mx, my, delta);
         int a = accent();
+        if (page.equals("Обзор") && !buttons.isEmpty()) {
+            buttons.get(0).label = "НЕ БЕСПОКОИТЬ     " +
+                    (RpmOpsHudClient.config.dnd ? "ВКЛЮЧЕНО" : "ВЫКЛЮЧЕНО");
+            buttons.get(0).bg = RpmOpsHudClient.config.dnd ? 0xFF1E594D : 0xFF202D40;
+        }
         float openT = Math.min(1f, (System.currentTimeMillis() - openedAt) / 260f);
         float openEase = 1f - (float)Math.pow(1f - openT, 3);
         float entranceScale = 0.965f + 0.035f * openEase;
