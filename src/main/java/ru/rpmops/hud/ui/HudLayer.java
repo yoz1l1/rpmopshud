@@ -70,9 +70,9 @@ public final class HudLayer {
         ctx.fill(x + 8, y + 34, x + W - 8, y + 35, 0x334F6478);
         ctx.drawText(tr, "ВЫЗОВЫ", x + 10, y + 42, 0xFF9AAFC2, false);
         ctx.drawText(tr, String.valueOf(calls), x + 70, y + 42, calls > 0 ? 0xFF55D6A7 : 0xFF8B949E, true);
-        ctx.drawText(tr, "СМИ", x + 112, y + 42, 0xFF9AAFC2, false);
+        ctx.drawText(tr, "СМИ*", x + 112, y + 42, 0xFF9AAFC2, false);
         ctx.drawText(tr, ads > 0 ? String.valueOf(ads) : "—", x + 145, y + 42, ads > 0 ? 0xFFFFC66D : 0xFF8B949E, true);
-        String status = calls > 0 ? "Есть активные обращения" : (ads > 0 ? "Ожидают объявления" : "Система в норме");
+        String status = calls > 0 ? "Есть активные обращения" : (ads > 0 ? "Очередь СМИ: последнее сканирование" : "Нет сохранённой очереди СМИ");
         ctx.drawText(tr, tr.trimToWidth(status, W - 20), x + 10, y + 58, 0xFFB7C7D6, false);
         ctx.fill(x + W - 25, y + 8, x + W - 10, y + 23, 0xFF1F6FEB);
         ctx.drawText(tr, "⚙", x + W - 22, y + 11, 0xFFFFFFFF, false);
