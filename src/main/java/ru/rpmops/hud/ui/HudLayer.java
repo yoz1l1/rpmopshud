@@ -108,15 +108,15 @@ public final class HudLayer {
         ctx.fill(x, y, x + W, y + H, body);
         ctx.fill(x + 2, y + 2, x + W - 2, y + H - 2, (bodyAlpha << 24) | 0x111D2B);
         ctx.drawBorder(x, y, W, H, 0xAA75859A);
-        ctx.fill(x + 12, y + 12, x + 43, y + 43, 0xFF111F31);
-        ctx.fill(x + 12, y + 12, x + 43, y + 14, 0xFF000000 | accent);
-        ctx.drawBorder(x + 12, y + 12, 31, 31, 0x885B7894);
-        ctx.drawText(tr, "R", x + 24, y + 23, 0xFFFFFFFF, true);
-        ctx.drawText(tr, "RPM OPS", x + 54, y + 13, 0xFFF2F6FC, true);
-        ctx.drawText(tr, "DISPATCH  /  LIVE MONITOR", x + 54, y + 27, 0xFF91A6BD, false);
+        ctx.fill(x + 12, y + 17, x + 43, y + 48, 0xFF111F31);
+        ctx.fill(x + 12, y + 17, x + 43, y + 19, 0xFF000000 | accent);
+        ctx.drawBorder(x + 12, y + 17, 31, 31, 0x885B7894);
+        ctx.drawText(tr, "R", x + 24, y + 28, 0xFFFFFFFF, true);
+        ctx.drawText(tr, "RPM OPS", x + 54, y + 23, 0xFFF2F6FC, true);
+        ctx.drawText(tr, "DISPATCH  /  LIVE MONITOR", x + 54, y + 37, 0xFF91A6BD, false);
         // iPhone-style dynamic island accent at the top edge of the mini tablet.
-        ctx.fill(x + W / 2 - 43, y + 5, x + W / 2 + 43, y + 20, 0xFF03060B);
-        ctx.drawBorder(x + W / 2 - 43, y + 5, 86, 15, 0x335B7894);
+        ctx.fill(x + W / 2 - 43, y + 5, x + W / 2 + 43, y + 14, 0xFF03060B);
+        ctx.drawBorder(x + W / 2 - 43, y + 5, 86, 9, 0x335B7894);
         ctx.fill(x + W - 43, y + 9, x + W - 9, y + 43, 0xFF16263A);
         ctx.drawBorder(x + W - 43, y + 9, 34, 34, 0xAA000000 | accent);
         ctx.drawText(tr, "⚙", x + W - 35, y + 20, 0xFFE5F2FF, true);
