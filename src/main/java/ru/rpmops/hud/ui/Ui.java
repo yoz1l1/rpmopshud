@@ -70,11 +70,11 @@ public final class Ui {
         b.hoverProgress += (target - b.hoverProgress) * Math.min(1f, 0.18f + delta * 0.35f);
         int bg = !b.enabled ? 0xFF22272E : mix(b.bg, lighten(b.bg, 28), b.hoverProgress);
         int lift = Math.round(2f * b.hoverProgress);
-        ctx.fill(b.x, b.y + 1, b.x + b.w, b.y + b.h + 1, 0x44000000);
-        ctx.fill(b.x, b.y - lift, b.x + b.w, b.y + b.h - lift, bg);
-        ctx.fill(b.x + 1, b.y - lift + 1, b.x + b.w - 1, b.y - lift + 3,
+        roundedRect(ctx, b.x, b.y + 1, b.w, b.h, 9, 0x44000000);
+        roundedRect(ctx, b.x, b.y - lift, b.w, b.h, 9, bg);
+        roundedRect(ctx, b.x + 8, b.y - lift + 1, Math.max(0, b.w - 16), 2, 1,
                 mix(0x224F718A, 0x8879B9F5, b.hoverProgress));
-        ctx.drawBorder(b.x, b.y - lift, b.w, b.h, mix(0x445B7894, 0xAA8BC5F5, b.hoverProgress));
+        ctx.drawBorder(b.x + 1, b.y - lift, b.w - 2, b.h, mix(0x445B7894, 0xAA8BC5F5, b.hoverProgress));
         int tw = tr.getWidth(b.label);
         ctx.drawText(tr, b.label, b.x + (b.w - tw) / 2, b.y + (b.h - 8) / 2 + 1 - lift,
                 b.enabled ? 0xFFF0F5FC : 0xFF7D8590, false);
