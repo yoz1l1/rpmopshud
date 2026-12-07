@@ -80,9 +80,25 @@ public final class RpmOpsHudClient implements ClientModInitializer {
     }
 
     public static void setProfile(String name) {
-        config.activeProfile = name;
+        if (config == null || name == null) return;
+        HudConfig.Profile selected = null;
+        for (HudConfig.Profile profile : config.profiles) {
+            if (profile != null && name.equals(profile.name)) {
+                selected = profile;
+                break;
+            }
+        }
+        if (selected == null) return;
+        selected.applyPresetDefaults();
+        config.activeProfile = selected.name;
+        config.maxCards = selected.maxCards;
+        config.callLifetimeSec = selected.callLifetimeSec;
+        config.cardWidth = selected.cardWidth;
+        config.opacity = selected.opacity;
+        config.soundEnabled = Boolean.TRUE.equals(selected.soundEnabled);
+        config.hideChatDuplicates = Boolean.TRUE.equals(selected.hideChatDuplicates);
         config.save();
-        toast("Профиль: " + name);
+        toast("Профиль «" + selected.name + "» установлен");
     }
 
     public static void cycleProfile() {
