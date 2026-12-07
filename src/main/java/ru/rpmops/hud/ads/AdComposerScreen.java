@@ -148,7 +148,7 @@ public final class AdComposerScreen extends Screen {
             finalVal = AdRules.autofix(finalVal);
             finalField.setText(finalVal);
         }).dimensions(x, by, bw, 18).build());
-        addDrawableChild(ButtonWidget.builder(Text.literal("Исходный"), b -> {
+        addDrawableChild(ButtonWidget.builder(Text.literal("Восстановить"), b -> {
             finalVal = entry.text;
             finalField.setText(finalVal);
         }).dimensions(x + (bw + gap), by, bw, 18).build());
@@ -156,7 +156,7 @@ public final class AdComposerScreen extends Screen {
                 .dimensions(x + (bw + gap) * 2, by, bw, 18).build());
         sendBtn = addDrawableChild(ButtonWidget.builder(Text.literal("Отправить"), b -> send())
                 .dimensions(x + (bw + gap) * 3, by, bw, 18).build());
-        addDrawableChild(ButtonWidget.builder(Text.literal("Отмена"), b -> close())
+        addDrawableChild(ButtonWidget.builder(Text.literal("Отменить"), b -> close())
                 .dimensions(x + (bw + gap) * 4, by, bw, 18).build());
 
         refreshLabels();
