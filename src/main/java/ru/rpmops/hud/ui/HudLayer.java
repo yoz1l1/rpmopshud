@@ -32,7 +32,10 @@ public final class HudLayer {
         ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
             if (!(screen instanceof ChatScreen)) return;
             ScreenEvents.afterRender(screen).register((s, ctx, mx, my, delta) -> renderChatDevice(client, ctx, mx, my));
-            ScreenMouseEvents.allowMouseClick(screen).register((s, mx, my, button) -> !beginDeviceDrag(client, mx, my, button, width, height));
+            ScreenMouseEvents.allowMouseClick(screen).register((s, mx, my, button) -> {
+                if (handleCallBannerClick(client, mx, my, button, width)) return false;
+                return !beginDeviceDrag(client, mx, my, button, width, height);
+            });
         });
     }
 
@@ -97,8 +100,59 @@ public final class HudLayer {
         return true;
     }
 
+    private static final int BANNER_W = 390;
+    private static final int BANNER_H = 54;
+
+    private static int bannerX(int width) { return Math.max(4, (width - BANNER_W) / 2); }
+
+    private static boolean handleCallBannerClick(MinecraftClient mc, double mx, double my, int button, int width) {
+        if (button != 0 || mc.player == null) return false;
+        CallCard card = RpmOpsHudClient.CARDS.firstActive();
+        if (card == null) return false;
+        int x = bannerX(width), y = 8;
+        if (mx < x || mx > x + BANNER_W || my < y || my > y + BANNER_H) return false;
+        int by = y + 34;
+        if (mx >= x + 8 && mx <= x + 92 && my >= by && my <= by + 16) {
+            RpmOpsHudClient.ACCEPTOR.start(card);
+            return true;
+        }
+        if (mx >= x + 98 && mx <= x + 188 && my >= by && my <= by + 16) {
+            // Local dismissal only: the server's reject command/menu action is not known.
+            card.hidden = true;
+            return true;
+        }
+        if (mx >= x + 194 && mx <= x + 278 && my >= by && my <= by + 16) {
+            card.hidden = true;
+            return true;
+        }
+        return true;
+    }
+
+    private static void renderCallBanner(MinecraftClient mc, DrawContext ctx) {
+        if (mc.player == null || mc.options.hudHidden) return;
+        CallCard card = RpmOpsHudClient.CARDS.firstActive();
+        if (card == null) return;
+        int x = bannerX(mc.getWindow().getScaledWidth()), y = 8;
+        TextRenderer tr = mc.textRenderer;
+        Ui.roundedRect(ctx, x, y, BANNER_W, BANNER_H, 8, 0xEE101923);
+        ctx.drawBorder(x, y, BANNER_W, BANNER_H, 0xFF536B82);
+        ctx.drawText(tr, "НОВЫЙ ВЫЗОВ · " + card.faction, x + 9, y + 6, 0xFFFFFFFF, true);
+        String detail = card.caller + " · " + card.reason;
+        ctx.drawText(tr, tr.trimToWidth(detail, BANNER_W - 18), x + 9, y + 19, 0xFFB8C8D8, false);
+        drawBannerButton(ctx, tr, x + 8, y + 34, 84, "Принять", 0xFF237A50);
+        drawBannerButton(ctx, tr, x + 98, y + 34, 90, "Отклонить", 0xFF8A4B43);
+        drawBannerButton(ctx, tr, x + 194, y + 34, 84, "Скрыть", 0xFF35465A);
+    }
+
+    private static void drawBannerButton(DrawContext ctx, TextRenderer tr, int x, int y, int w, String label, int color) {
+        Ui.roundedRect(ctx, x, y, w, 16, 4, color);
+        int tx = x + (w - tr.getWidth(label)) / 2;
+        ctx.drawText(tr, label, tx, y + 4, 0xFFFFFFFF, true);
+    }
+
     private static void renderChatDevice(MinecraftClient mc, DrawContext ctx, double mx, double my) {
         if (mc.player == null || mc.options.hudHidden) return;
+        renderCallBanner(mc, ctx);
         int sw = mc.getWindow().getScaledWidth(), sh = mc.getWindow().getScaledHeight();
         if (dragging) {
             boolean down = GLFW.glfwGetMouseButton(mc.getWindow().getHandle(), GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
