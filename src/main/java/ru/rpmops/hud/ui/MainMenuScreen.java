@@ -289,8 +289,8 @@ public final class MainMenuScreen extends Screen {
 
     private String profileIcon(String name) {
         String n = name.toLowerCase(Locale.ROOT);
-        if (n.contains("больниц")) return "✚";
-        if (n.contains("цпд") || n.contains("полиц")) return "⚑";
+        if (n.contains("больниц")) return "쮧";
+        if (n.contains("цпд") || n.contains("полиц")) return "쮇";
         if (n.contains("сми") || n.contains("радио")) return "◈";
         return "◆";
     }
