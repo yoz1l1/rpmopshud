@@ -47,20 +47,20 @@ public final class MainMenuScreen extends Screen {
                     () -> client.setScreen(new ControlsOptionsScreen(this, client.options))); y += 54;
             button(x, y, w, "◉   Не беспокоить: " + (RpmOpsHudClient.config.dnd ? "ВКЛЮЧЕНО" : "ВЫКЛЮЧЕНО"),
                     RpmOpsHudClient.config.dnd ? 0xFF245B50 : 0xFF24364A, RpmOpsHudClient::toggleDnd); y += 54;
-            button(x, y, w, "⇄   Переключить рабочий профиль", 0xFF24364A, RpmOpsHudClient::cycleProfile); y += 54;
+            button(x, y, w, "◈   Выбрать рабочий профиль", 0xFF24364A, () -> { page = "Профили"; rebuildButtons(); }); y += 54;
             button(x, y, w, "×   Закрыть панель", 0xFF3B2932, this::close);
         } else if (page.equals("Внешний вид")) {
             HudConfig c = RpmOpsHudClient.config;
             button(x, y, w, "◐   Прозрачность интерфейса: " + c.opacity + "%", 0xFF24364A,
-                    () -> { c.opacity = c.opacity >= 100 ? 35 : c.opacity + 5; c.storeActiveProfileSettings(); c.save(); rebuildButtons(); }); y += 48;
+                    () -> { c.opacity = c.opacity >= 100 ? 35 : c.opacity + 5; c.storeActiveProfileSettings(); c.storeActiveProfileSettings(); c.save(); rebuildButtons(); }); y += 48;
             button(x, y, w, "▤   Ширина карточек: " + c.cardWidth + " px", 0xFF24364A,
-                    () -> { c.cardWidth = c.cardWidth >= 300 ? 170 : c.cardWidth + 10; c.save(); rebuildButtons(); }); y += 48;
+                    () -> { c.cardWidth = c.cardWidth >= 300 ? 170 : c.cardWidth + 10; c.storeActiveProfileSettings(); c.save(); rebuildButtons(); }); y += 48;
             button(x, y, w, "▦   Количество карточек: " + c.maxCards, 0xFF24364A,
-                    () -> { c.maxCards = c.maxCards >= 6 ? 1 : c.maxCards + 1; c.save(); rebuildButtons(); }); y += 48;
+                    () -> { c.maxCards = c.maxCards >= 6 ? 1 : c.maxCards + 1; c.storeActiveProfileSettings(); c.save(); rebuildButtons(); }); y += 48;
             button(x, y, w, "♫   Звуковые уведомления: " + (c.soundEnabled ? "ВКЛ" : "ВЫКЛ"), 0xFF24364A,
-                    () -> { c.soundEnabled = !c.soundEnabled; c.save(); rebuildButtons(); }); y += 48;
+                    () -> { c.soundEnabled = !c.soundEnabled; c.storeActiveProfileSettings(); c.save(); rebuildButtons(); }); y += 48;
             button(x, y, w, "◌   Скрывать дубли вызовов: " + (c.hideChatDuplicates ? "ДА" : "НЕТ"), 0xFF24364A,
-                    () -> { c.hideChatDuplicates = !c.hideChatDuplicates; c.save(); rebuildButtons(); });
+                    () -> { c.hideChatDuplicates = !c.hideChatDuplicates; c.storeActiveProfileSettings(); c.save(); rebuildButtons(); });
         } else if (page.equals("Профили")) {
             // Profile carousel is rendered independently.
         } else {
@@ -174,7 +174,7 @@ public final class MainMenuScreen extends Screen {
     private String profileIcon(String name) {
         String n = name.toLowerCase(java.util.Locale.ROOT);
         if (n.contains("больниц")) return "✚";
-        if (n.contains("цпд") || n.contains("полиц")) return "⬟";
+        if (n.contains("цпд") || n.contains("полиц")) return "⚑";
         if (n.contains("сми") || n.contains("радио")) return "◈";
         return "◆";
     }
