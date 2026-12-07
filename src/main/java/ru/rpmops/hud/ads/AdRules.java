@@ -40,6 +40,10 @@ public final class AdRules {
         String low = plain.toLowerCase(Locale.ROOT);
 
         if (t.length() > s.maxLength) out.add(new Issue(true, "Слишком длинно: " + t.length() + " из " + s.maxLength));
+        if (plain.isEmpty()) {
+            out.add(new Issue(true, "После удаления цветовых кодов текст пустой"));
+            return out;
+        }
         if (plain.length() < s.minLength) out.add(new Issue(false, "Слишком коротко"));
 
         char first = firstLetter(plain);
