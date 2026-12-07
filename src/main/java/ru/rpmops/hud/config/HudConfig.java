@@ -132,6 +132,11 @@ public final class HudConfig {
                 if (soundEnabled == null) soundEnabled = true;
                 if (hideChatDuplicates == null) hideChatDuplicates = true;
             }
+            // Profile values come from JSON and must be bounded just like global settings.
+            maxCards = Math.max(1, Math.min(6, maxCards));
+            callLifetimeSec = Math.max(30, Math.min(1800, callLifetimeSec));
+            cardWidth = Math.max(150, Math.min(320, cardWidth));
+            opacity = Math.max(20, Math.min(100, opacity));
         }
     }
 
