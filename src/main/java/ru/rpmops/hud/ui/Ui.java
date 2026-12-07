@@ -30,6 +30,18 @@ public final class Ui {
         }
     }
 
+    /** Draw a lightweight rounded rectangle using scanlines (no external rendering state). */
+    public static void roundedRect(DrawContext ctx, int x, int y, int w, int h, int radius, int color) {
+        if (w <= 0 || h <= 0) return;
+        int r = Math.max(0, Math.min(radius, Math.min(w, h) / 2));
+        if (r == 0) { ctx.fill(x, y, x + w, y + h, color); return; }
+        for (int row = 0; row < h; row++) {
+            double dy = row < r ? r - row - 0.5 : row >= h - r ? row - (h - r) + 0.5 : 0;
+            int inset = dy == 0 ? 0 : Math.max(0, r - (int)Math.floor(Math.sqrt(Math.max(0, r * r - dy * dy))));
+            ctx.fill(x + inset, y + row, x + w - inset, y + row + 1, color);
+        }
+    }
+
     public static int argb(int rgb, int alphaPercent) {
         int a = Math.max(0, Math.min(100, alphaPercent)) * 255 / 100;
         return (a << 24) | (rgb & 0xFFFFFF);
