@@ -16,6 +16,12 @@ public final class MainMenuScreen extends Screen {
     private boolean dragging;
     private double dragX, dragY;
     private long openedAt;
+    private double profilePosition;
+    private double profileFrom;
+    private double profileTo;
+    private long profileAnimAt;
+    private String profileNotice = "";
+    private long profileNoticeAt;
     private final List<Ui.Btn> buttons = new ArrayList<>();
     private final List<String> tabs = List.of("Обзор", "Внешний вид", "Профили", "Помощь");
 
@@ -28,6 +34,8 @@ public final class MainMenuScreen extends Screen {
         panelX = (width - panelW) / 2;
         panelY = (height - panelH) / 2;
         openedAt = System.currentTimeMillis();
+        profilePosition = profileIndex(RpmOpsHudClient.config.activeProfile);
+        profileFrom = profileTo = profilePosition;
         rebuildButtons();
     }
 
@@ -54,13 +62,7 @@ public final class MainMenuScreen extends Screen {
             button(x, y, w, "◌   Скрывать дубли вызовов: " + (c.hideChatDuplicates ? "ДА" : "НЕТ"), 0xFF24364A,
                     () -> { c.hideChatDuplicates = !c.hideChatDuplicates; c.save(); rebuildButtons(); });
         } else if (page.equals("Профили")) {
-            for (HudConfig.Profile profile : RpmOpsHudClient.config.profiles) {
-                String name = profile.name;
-                button(x, y, w, (name.equals(RpmOpsHudClient.config.activeProfile) ? "●  " : "○  ") + name,
-                        name.equals(RpmOpsHudClient.config.activeProfile) ? 0xFF174E49 : 0xFF24364A,
-                        () -> { RpmOpsHudClient.setProfile(name); rebuildButtons(); });
-                y += 48;
-            }
+            // Profile carousel is rendered independently.
         } else {
             button(x, y, w, "01   Вызовы из чата превращаются в карточки на 5 минут", 0xFF24364A, () -> {}); y += 48;
             button(x, y, w, "02   Принятие работает через штатное меню /calls", 0xFF24364A, () -> {}); y += 48;
@@ -99,10 +101,123 @@ public final class MainMenuScreen extends Screen {
             ctx.drawText(textRenderer, tab, tx + 12, panelY + 88, selected ? 0xFFFFFFFF : 0xFF9FB4C7, false);
             tx += tw + 8;
         }
+        if (page.equals("Профили")) renderProfiles(ctx, mouseX, mouseY);
         for (Ui.Btn b : buttons) Ui.drawBtn(ctx, textRenderer, b, mouseX, mouseY);
         ctx.drawText(textRenderer, "RPM OPS HUD  •  Fabric 1.20.4", panelX + 24,
                 panelY + panelH - 20, 0xFF647E94, false);
         super.render(ctx, mouseX, mouseY, delta);
+    }
+
+
+    private int profileIndex(String name) {
+        List<HudConfig.Profile> profiles = RpmOpsHudClient.config.profiles;
+        for (int i = 0; i < profiles.size(); i++) if (profiles.get(i).name.equals(name)) return i;
+        return 0;
+    }
+
+    private void renderProfiles(DrawContext ctx, int mx, int my) {
+        List<HudConfig.Profile> profiles = RpmOpsHudClient.config.profiles;
+        if (profiles.isEmpty()) return;
+        long now = System.currentTimeMillis();
+        double t = Math.min(1.0, (now - profileAnimAt) / 360.0);
+        double eased = 1.0 - Math.pow(1.0 - t, 3.0);
+        double position = profileFrom + (profileTo - profileFrom) * eased;
+        profilePosition = position;
+        int center = panelX + panelW / 2;
+        int cy = panelY + 214;
+        ctx.drawText(textRenderer, "ВЫБЕРИ РАБОЧИЙ ПРОФИЛЬ", panelX + 24, panelY + 128, 0xFF8DA8BE, false);
+        ctx.drawText(textRenderer, "Нажми на карточку, чтобы переключиться", panelX + 24, panelY + 141, 0xFF607D93, false);
+
+        int count = Math.min(3, profiles.size());
+        for (int i = 0; i < count; i++) {
+            double offset = i - position;
+            while (offset > count / 2.0) offset -= count;
+            while (offset < -count / 2.0) offset += count;
+            if (Math.abs(offset) > 1.05) continue;
+            double distance = Math.min(1.0, Math.abs(offset));
+            double scale = 1.0 - 0.22 * distance;
+            int cw = (int)(164 * scale), ch = (int)(112 * scale);
+            int x = center + (int)(offset * 151) - cw / 2;
+            int y = cy - ch / 2 + (int)(distance * 8);
+            boolean active = Math.abs(offset) < 0.08 && t >= 1.0;
+            boolean hover = mx >= x && mx <= x + cw && my >= y && my <= y + ch;
+            int bg = active ? 0xFF153D4C : hover ? 0xFF263B4E : 0xFF172535;
+            ctx.fill(x, y, x + cw, y + ch, bg);
+            ctx.fill(x, y, x + cw, y + 3, active ? 0xFF4CC9F0 : 0xFF35536A);
+            ctx.drawBorder(x, y, cw, ch, active ? 0xFF4CC9F0 : 0x885B7894);
+            String icon = profileIcon(profiles.get(i).name);
+            ctx.drawText(textRenderer, icon, x + (cw - textRenderer.getWidth(icon)) / 2, y + 17,
+                    active ? 0xFF7BE2F7 : 0xFF9BB4C8, true);
+            String name = textRenderer.trimToWidth(profiles.get(i).name, cw - 14);
+            ctx.drawText(textRenderer, name, x + (cw - textRenderer.getWidth(name)) / 2, y + 52, 0xFFF0F6FC, true);
+            String subtitle = profileSubtitle(profiles.get(i).name);
+            ctx.drawText(textRenderer, subtitle, x + (cw - textRenderer.getWidth(subtitle)) / 2, y + 68,
+                    active ? 0xFF8CE4D0 : 0xFF829BAF, false);
+            if (active) {
+                String tag = "УСТАНОВЛЕН";
+                ctx.drawText(textRenderer, tag, x + (cw - textRenderer.getWidth(tag)) / 2, y + 88, 0xFF61DDB4, true);
+            }
+        }
+        if (now - profileNoticeAt < 2400 && !profileNotice.isEmpty()) {
+            float fade = Math.min(1f, (2400 - (now - profileNoticeAt)) / 350f);
+            int alpha = Math.max(0, Math.min(255, (int)(255 * fade)));
+            int color = (alpha << 24) | 0x006FE0B2;
+            String notice = "✦  " + profileNotice;
+            String shown = textRenderer.trimToWidth(notice, panelW - 48);
+            ctx.drawText(textRenderer, shown, center - textRenderer.getWidth(shown) / 2, panelY + 296, color, true);
+        } else {
+            ctx.drawText(textRenderer, "ПРОФИЛЬ ПРИМЕНЯЕТСЯ СРАЗУ И СОХРАНЯЕТСЯ", panelX + 24,
+                    panelY + 296, 0xFF607D93, false);
+        }
+    }
+
+    private String profileIcon(String name) {
+        String n = name.toLowerCase(java.util.Locale.ROOT);
+        if (n.contains("больниц")) return "✚";
+        if (n.contains("цпд") || n.contains("полиц")) return "⬟";
+        if (n.contains("сми") || n.contains("радио")) return "◈";
+        return "◆";
+    }
+
+    private String profileSubtitle(String name) {
+        String n = name.toLowerCase(java.util.Locale.ROOT);
+        if (n.contains("больниц")) return "МЕДИЦИНА";
+        if (n.contains("цпд") || n.contains("полиц")) return "ПРАВОПОРЯДОК";
+        if (n.contains("сми") || n.contains("радио")) return "МЕДИАЦЕНТР";
+        return "РАБОЧИЙ РЕЖИМ";
+    }
+
+    private boolean clickProfile(double mx, double my) {
+        List<HudConfig.Profile> profiles = RpmOpsHudClient.config.profiles;
+        int count = Math.min(3, profiles.size());
+        if (count == 0) return false;
+        int center = panelX + panelW / 2;
+        int cy = panelY + 214;
+        for (int i = 0; i < count; i++) {
+            double offset = i - profilePosition;
+            while (offset > count / 2.0) offset -= count;
+            while (offset < -count / 2.0) offset += count;
+            if (Math.abs(offset) > 1.05) continue;
+            double distance = Math.min(1.0, Math.abs(offset));
+            double scale = 1.0 - 0.22 * distance;
+            int cw = (int)(164 * scale), ch = (int)(112 * scale);
+            int x = center + (int)(offset * 151) - cw / 2;
+            int y = cy - ch / 2 + (int)(distance * 8);
+            if (mx < x || mx > x + cw || my < y || my > y + ch) continue;
+            if (Math.abs(offset) < 0.12) return true;
+            int current = profileIndex(RpmOpsHudClient.config.activeProfile);
+            int shift = i - current;
+            if (shift > count / 2) shift -= count;
+            if (shift < -count / 2) shift += count;
+            profileFrom = profilePosition;
+            profileTo = profilePosition + shift;
+            profileAnimAt = System.currentTimeMillis();
+            RpmOpsHudClient.setProfile(profiles.get(i).name);
+            profileNotice = "Профиль «" + profiles.get(i).name + "» установлен";
+            profileNoticeAt = profileAnimAt;
+            return true;
+        }
+        return false;
     }
 
     @Override public boolean mouseClicked(double mouseX, double mouseY, int button) {
@@ -115,6 +230,7 @@ public final class MainMenuScreen extends Screen {
             }
             tx += tw + 8;
         }
+        if (page.equals("Профили") && clickProfile(mouseX, mouseY)) return true;
         for (Ui.Btn b : buttons) if (b.contains(mouseX, mouseY)) { b.action.run(); return true; }
         if (mouseX >= panelX && mouseX <= panelX + panelW && mouseY >= panelY && mouseY <= panelY + 58) {
             dragging = true; dragX = mouseX - panelX; dragY = mouseY - panelY; return true;
