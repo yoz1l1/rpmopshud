@@ -23,6 +23,9 @@ public final class CardManager {
         }
         HudConfig cfg = RpmOpsHudClient.config;
         cards.add(new CallCard(nextId++, faction, caller, reason, now, cfg.callLifetimeSec * 1000L));
+        if (!cfg.dnd) {
+            RpmOpsHudClient.toast("НОВЫЙ ВЫЗОВ · " + caller + " · " + faction);
+        }
         Sounds.playCall();
     }
 
