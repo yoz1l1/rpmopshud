@@ -75,7 +75,15 @@ public final class CardManager {
                 pendingCount++;
             }
         }
+        if (pendingCount > 1) return;
         if (pendingCount == 1) {
+            int factionCandidates = 0;
+            for (CallCard c : cards) {
+                if ((c.state == State.ACTIVE || c.state == State.ACCEPTING)
+                        && c.faction.equalsIgnoreCase(faction)) factionCandidates++;
+            }
+            // Без ID вызова нельзя отличить подтверждение нашей операции от принятия другого вызова той же фракции.
+            if (factionCandidates != 1) return;
             pending.by = who;
             pending.setState(State.ACCEPTED_BY_ME, now);
             pending.note = "";
