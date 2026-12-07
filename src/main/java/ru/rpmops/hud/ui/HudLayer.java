@@ -24,6 +24,7 @@ public final class HudLayer {
     private static double grabX, grabY;
     private static int dragStartX, dragStartY;
     private static long lastSave;
+    private static float gearHoverProgress;
 
     public static void register() {
         HudRenderCallback.EVENT.register((ctx, tickDelta) -> render(ctx));
@@ -53,6 +54,15 @@ public final class HudLayer {
         }
         int over = RpmOpsHudClient.CARDS.overflow();
         if (over > 0) CardRenderer.drawOverflow(ctx, tr, x, y, over);
+    }
+
+    private static int blend(int from, int to, float t) {
+        t = Math.max(0f, Math.min(1f, t));
+        int a = Math.round(((from >>> 24) & 255) * (1f - t) + ((to >>> 24) & 255) * t);
+        int r = Math.round(((from >>> 16) & 255) * (1f - t) + ((to >>> 16) & 255) * t);
+        int g = Math.round(((from >>> 8) & 255) * (1f - t) + ((to >>> 8) & 255) * t);
+        int b = Math.round((from & 255) * (1f - t) + (to & 255) * t);
+        return (a << 24) | (r << 16) | (g << 8) | b;
     }
 
     private static int deviceX(int width) {
@@ -134,11 +144,22 @@ public final class HudLayer {
         String islandLabel = tr.trimToWidth(islandText, 95);
         ctx.drawText(tr, islandLabel, islandX + 20, y + 7, 0xFFB8C8D8, true);
         boolean gearHover = mx >= x + W - 47 && mx <= x + W - 9 && my >= y + 17 && my <= y + 51;
-        Ui.roundedRect(ctx, x + W - 47, y + 17, 38, 36, 11,
-                gearHover ? 0xFF293C53 : 0xFF16263A);
-        if (gearHover) Ui.roundedRect(ctx, x + W - 46, y + 18, 36, 34, 10, 0x2279AFFF);
-        ctx.drawBorder(x + W - 47, y + 17, 38, 36, gearHover ? 0x5579AFFF : 0x226B86A6);
-        ctx.drawText(tr, "⚙", x + W - 37, y + 29, gearHover ? 0xFFFFFFFF : 0xFFDCE8F5, true);
+        gearHoverProgress += ((gearHover ? 1f : 0f) - gearHoverProgress) * 0.22f;
+        float gearScale = 1f + gearHoverProgress * 0.055f;
+        int gearX = x + W - 47, gearY = y + 17;
+        ctx.getMatrices().push();
+        ctx.getMatrices().translate(gearX + 19, gearY + 18, 0);
+        ctx.getMatrices().scale(gearScale, gearScale, 1f);
+        ctx.getMatrices().translate(-(gearX + 19), -(gearY + 18), 0);
+        Ui.roundedRect(ctx, gearX, gearY, 38, 36, 11,
+                blend(0xFF16263A, 0xFF304966, gearHoverProgress));
+        Ui.roundedRect(ctx, gearX + 1, gearY + 1, 36, 34, 10,
+                (int)(gearHoverProgress * 24) << 24 | 0x79AFFF);
+        ctx.drawBorder(gearX, gearY, 38, 36,
+                blend(0x226B86A6, 0x6679AFFF, gearHoverProgress));
+        ctx.drawText(tr, "⚙", gearX + 10, gearY + 12,
+                blend(0xFFDCE8F5, 0xFFFFFFFF, gearHoverProgress), true);
+        ctx.getMatrices().pop();
         ctx.fill(x + 14, y + 65, x + W - 14, y + 66, 0x554D6C82);
         ctx.drawText(tr, "✚  ВЫЗОВЫ", x + 18, y + 76, 0xFFB4C7D7, false);
         ctx.drawText(tr, String.valueOf(calls), x + 108, y + 76, calls > 0 ? 0xFF64E0B4 : 0xFF91A2B1, true);
