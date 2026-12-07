@@ -101,7 +101,7 @@ public final class MainMenuScreen extends Screen {
 
     @Override
     public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
-        renderBackground(ctx);
+        renderBackground(ctx, mouseX, mouseY, delta);
         ctx.fill(panelX, panelY, panelX + panelW, panelY + panelH, 0xF20D1117);
         ctx.fill(panelX, panelY, panelX + panelW, panelY + 3, 0xFF3B82F6);
         ctx.drawBorder(panelX, panelY, panelW, panelH, 0x557C91A8);
