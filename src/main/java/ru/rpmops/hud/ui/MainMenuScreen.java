@@ -23,7 +23,7 @@ public final class MainMenuScreen extends Screen {
     private String profileNotice = "";
     private long profileNoticeAt;
     private final List<Ui.Btn> buttons = new ArrayList<>();
-    private final List<String> tabs = List.of("Обзор", "Внешний вид", "Профили", "Руководство");
+    private final List<String> tabs = List.of("Обзор", "Вызовы", "Внешний вид", "Профили", "Руководство");
 
     public MainMenuScreen() { this("Обзор"); }
     public MainMenuScreen(String startPage) { super(Text.literal("RPM Ops HUD")); this.page = startPage == null ? "Обзор" : startPage; }
@@ -50,6 +50,31 @@ public final class MainMenuScreen extends Screen {
                     RpmOpsHudClient.config.dnd ? 0xFF245B50 : 0xFF24364A, RpmOpsHudClient::toggleDnd); y += 54;
             button(x, y, w, "◈   Выбрать рабочий профиль", 0xFF24364A, () -> { page = "Профили"; rebuildButtons(); }); y += 54;
             button(x, y, w, "×   Закрыть панель", 0xFF3B2932, this::close);
+        } else if (page.equals("Вызовы")) {
+            List<ru.rpmops.hud.model.CallCard> calls = RpmOpsHudClient.CARDS.visible();
+            if (calls.isEmpty()) {
+                button(x, y, w, "✓   Активных вызовов нет", 0xFF1E3B36, () -> {});
+            } else {
+                int shown = 0;
+                for (ru.rpmops.hud.model.CallCard call : calls) {
+                    if (shown >= 3) break;
+                    final ru.rpmops.hud.model.CallCard selected = call;
+                    String summary = selected.caller + "  ·  " + selected.faction + "  ·  " + selected.reason;
+                    button(x, y, w, "✚   " + textRenderer.trimToWidth(summary, w - 42), 0xFF1D3042, () -> {});
+                    y += 42;
+                    int half = (w - 8) / 2;
+                    button(x, y, half, "Принять", 0xFF176B4B, () -> RpmOpsHudClient.ACCEPTOR.start(selected));
+                    button(x + half + 8, y, half, "Отклонить / скрыть", 0xFF5A3038, () -> {
+                        selected.hidden = true;
+                        RpmOpsHudClient.toast("Карточка скрыта. Серверный вызов не отменён.");
+                    });
+                    y += 46;
+                    shown++;
+                }
+                if (calls.size() > shown) {
+                    button(x, y, w, "Ещё вызовы: " + (calls.size() - shown), 0xFF24364A, () -> {});
+                }
+            }
         } else if (page.equals("Внешний вид")) {
             HudConfig c = RpmOpsHudClient.config;
             button(x, y, w, "◐   Прозрачность интерфейса: " + c.opacity + "%", 0xFF24364A,
