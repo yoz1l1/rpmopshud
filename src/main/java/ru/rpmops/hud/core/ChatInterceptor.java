@@ -6,9 +6,13 @@ import ru.rpmops.hud.RpmOpsHudClient;
 import ru.rpmops.hud.config.HudConfig;
 
 import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /** Receives announcements from both server/system and player-chat channels. */
 public final class ChatInterceptor {
+    private static final Pattern FORMATTING = Pattern.compile("(?i)§[0-9A-FK-ORX]");
+    private static final Pattern INVISIBLE = Pattern.compile("[\\u200B-\\u200F\\uFEFF]");
+
     private ChatInterceptor() {}
 
     public static void register() {
@@ -26,13 +30,16 @@ public final class ChatInterceptor {
         // getString() removes formatting components. Matcher.find() deliberately allows
         // server timestamps/prefixes before the actual [ВЫЗОВЫ ...] announcement.
         String raw = message.getString();
-        Matcher call = cfg.callRe().matcher(raw);
+        // Formatting codes may be embedded between ordinary words by the server, e.g.
+        // "от§a Харви§f по причине §aупал§f". Strip only for parsing; keep chat untouched.
+        String normalized = INVISIBLE.matcher(FORMATTING.matcher(raw).replaceAll("")).replaceAll("");
+        Matcher call = cfg.callRe().matcher(normalized);
         if (call.find()) {
             RpmOpsHudClient.CARDS.add(
                     call.group(1).trim(),
                     call.group(2).trim(),
                     call.group(3).trim());
-            return !cfg.hideChatDuplicates;
+            return true; // Call announcements must remain visible in the vanilla chat.
         }
 
         Matcher accepted = cfg.acceptedRe().matcher(raw);
