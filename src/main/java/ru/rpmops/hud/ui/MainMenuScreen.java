@@ -88,11 +88,11 @@ public final class MainMenuScreen extends Screen {
             // Animated three-card profile carousel is rendered independently.
         } else if (page.equals("Персонализация")) {
             HudConfig c = RpmOpsHudClient.config;
-            add(rightColumnX(), y + 148, rightColumnW(), "ЗВУК УВЕДОМЛЕНИЙ: " + (c.soundEnabled ? "ВКЛ" : "ВЫКЛ"),
+            add(rightColumnX(), py + 302, rightColumnW(), "ЗВУК УВЕДОМЛЕНИЙ: " + (c.soundEnabled ? "ВКЛ" : "ВЫКЛ"),
                     0xFF202D40, () -> { c.soundEnabled = !c.soundEnabled; c.storeActiveProfileSettings(); c.save(); rebuildButtons(); });
-            add(rightColumnX(), y + 192, rightColumnW(), "ДУБЛИ В ЧАТЕ: " + (c.hideChatDuplicates ? "СКРЫВАТЬ" : "ПОКАЗЫВАТЬ"),
+            add(rightColumnX(), py + 346, rightColumnW(), "ДУБЛИ В ЧАТЕ: " + (c.hideChatDuplicates ? "СКРЫВАТЬ" : "ПОКАЗЫВАТЬ"),
                     0xFF202D40, () -> { c.hideChatDuplicates = !c.hideChatDuplicates; c.storeActiveProfileSettings(); c.save(); rebuildButtons(); });
-            add(rightColumnX(), y + 236, rightColumnW(), "СБРОСИТЬ ЦВЕТ", 0xFF303449, () -> {
+            add(rightColumnX(), py + 390, rightColumnW(), "СБРОСИТЬ ЦВЕТ", 0xFF303449, () -> {
                 c.accentHue = .61f; c.accentSaturation = .52f; c.accentBrightness = 1f;
                 updateAccent(); c.save();
             });
@@ -313,10 +313,9 @@ public final class MainMenuScreen extends Screen {
                 rightColumnX, py + 239, 0xFFDCE7F4, true);
         widthX = rightColumnX; widthY = py + 264; widthW = rightColumnW;
         drawSlider(ctx, widthX, widthY, widthW, (c.cardWidth - 150) / 170f, accent());
-        Ui.roundedRect(ctx, rightColumnX, py + 302, rightColumnW, 41, 9, 0x552D4055);
-        ctx.drawBorder(rightColumnX, py + 302, rightColumnW, 41, 0x554F6C8A);
+        Ui.roundedRect(ctx, rightColumnX, py + 302, rightColumnW, 41, 9, 0x332D4055);
         Ui.roundedRect(ctx, rightColumnX + 12, py + 313, 17, 17, 5, tint(accent(), 255));
-        String accentLabel = "АКЦЕНТ  " + c.accentColor.toUpperCase(Locale.ROOT);
+        String accentLabel = "ТЕКУЩИЙ АКЦЕНТ  " + c.accentColor.toUpperCase(Locale.ROOT);
         ctx.drawText(textRenderer, textRenderer.trimToWidth(accentLabel, rightColumnW - 48),
                 rightColumnX + 40, py + 317, 0xFFDCE7F4, false);
     }
@@ -349,8 +348,9 @@ public final class MainMenuScreen extends Screen {
             "вариант или отменить локальные правки. Доступные действия зависят от сервера.",
             "",
             "ПЛАНШЕТ И НАСТРОЙКИ",
-            "F8 открывает центр управления. В чате нажми на корпус устройства, чтобы",
-            "открыть обзор, или на шестерёнку, чтобы сразу перейти к персонализации.",
+            "F8 открывает центр управления. В чате только шестерёнка открывает меню.",
+            "Остальная поверхность планшета не открывает настройки; верхняя грань",
+            "служит ручкой для перемещения устройства мышью.",
             "В персонализации настраиваются цветовой акцент, яркость, прозрачность,",
             "ширина карточек, звук и отображение повторов. Профили хранят свои параметры.",
             "",
