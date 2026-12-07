@@ -204,7 +204,7 @@ public final class AdComposerScreen extends Screen {
         Slot slot = handler.getSlot(entry.slotId);
         ItemStack st = slot.getStack();
         AdEntry now = st.isEmpty() ? null : AdEntry.parse(entry.slotId, ItemText.tooltip(client, st));
-        if (now == null || !now.author.equals(entry.author)) {
+        if (now == null || !now.author.equals(entry.author) || !now.text.equals(entry.text)) {
             status = "Объявление уже изменилось или обработано";
             return;
         }
