@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "rpmopshud",
+  "version": "${version}",
+  "name": "RPM Ops HUD",
+  "description": "Диспетчерский HUD для RP-сервера: карточки вызовов, действия в один клик и конструктор объявлений для СМИ.",
+  "authors": ["RPM Ops"],
+  "license": "All-Rights-Reserved",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["ru.rpmops.hud.RpmOpsHudClient"]
+  },
+  "depends": {
+    "fabricloader": ">=0.15.0",
+    "minecraft": "~1.20.4",
+    "java": ">=17",
+    "fabric-api": "*"
+  }
+}

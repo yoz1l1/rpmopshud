@@ -1,0 +1,251 @@
+package ru.rpmops.hud.config;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import net.fabricmc.loader.api.FabricLoader;
+import ru.rpmops.hud.RpmOpsHudClient;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
+import java.util.regex.Pattern;
+import java.util.regex.PatternSyntaxException;
+
+/** Настройки мода. Файл: config/rpmopshud.json (правится руками, перечитывается при запуске игры). */
+public final class HudConfig {
+    public static final String DEFAULT_CALL_PATTERN =
+            "\\[ВЫЗОВЫ\\s+([^\\]]+)\\]\\s*В вашу фракцию поступил вызов от\\s+(.+?)\\s+по причине\\s+(.+?)\\.?\\s*$";
+    public static final String DEFAULT_ACCEPTED_PATTERN =
+            "\\[ВЫЗОВЫ\\s+([^\\]]+)\\]\\s*Сотрудник\\s+(.+?)\\s+принял вызов";
+
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
+    private static final int FLAGS = Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE | Pattern.UNICODE_CHARACTER_CLASS;
+
+    // --- карточки ---
+    public int maxCards = 3;
+    public int callLifetimeSec = 300;
+    public boolean hideChatDuplicates = true;
+    public boolean hideAcceptedMessages = false;
+    public boolean dnd = false;
+
+    // --- внешний вид ---
+    public int hudX = 8;
+    public int hudY = 50;
+    public int cardWidth = 210;
+    public int opacity = 85;
+    public String colorOk = "#3FB950";
+    public String colorWarn = "#E3B341";
+    public String colorDanger = "#F85149";
+
+    // --- звук ---
+    public boolean soundEnabled = true;
+    public String callSound = "minecraft:entity.experience_orb.pickup";
+    public float soundVolume = 0.8f;
+
+    // --- сервер ---
+    public String myRpName = "";
+    public String activeProfile = "Больница";
+    public String callPattern = DEFAULT_CALL_PATTERN;
+    public String acceptedPattern = DEFAULT_ACCEPTED_PATTERN;
+    public String callsCommand = "calls";
+    public String callsMenuTitle = "Вызовы";
+    public String adMenuTitle = "Доска объявлений";
+    public int adEditChatDelayTicks = 10;
+
+    public List<Profile> profiles = defaultProfiles();
+    public List<FactionStyle> factionStyles = defaultStyles();
+    public AdSettings ads = new AdSettings();
+
+    private transient Pattern callRe;
+    private transient Pattern acceptedRe;
+
+    // ---------------------------------------------------------------- модели
+
+    public static final class DockCommand {
+        public String label = "";
+        public String command = "";
+        public int cooldownSec = 0;
+
+        public DockCommand() {}
+
+        public DockCommand(String label, String command, int cooldownSec) {
+            this.label = label;
+            this.command = command;
+            this.cooldownSec = cooldownSec;
+        }
+    }
+
+    public static final class Profile {
+        public String name = "";
+        public List<DockCommand> commands = new ArrayList<>();
+
+        public Profile() {}
+
+        public Profile(String name, DockCommand... cmds) {
+            this.name = name;
+            this.commands = new ArrayList<>(Arrays.asList(cmds));
+        }
+    }
+
+    public static final class FactionStyle {
+        public String match = "";
+        public String color = "#8B949E";
+        public String icon = "!";
+
+        public FactionStyle() {}
+
+        public FactionStyle(String match, String color, String icon) {
+            this.match = match;
+            this.color = color;
+            this.icon = icon;
+        }
+    }
+
+    /** Параметры конструктора объявлений. Подгони под ПРО сервера. */
+    public static final class AdSettings {
+        public List<String> types = new ArrayList<>(Arrays.asList(
+                "Продам", "Куплю", "Обменяю", "Сдам", "Сниму", "Ищу", "Предлагаю"));
+        public List<String> categories = new ArrayList<>(Arrays.asList(
+                "", "автомобиль марки", "мотоцикл марки", "недвижимость", "набор", "предмет", "услуги"));
+        public List<String> contacts = new ArrayList<>(Arrays.asList(
+                "Звонить/Писать SMS по номеру ниже.", "Писать SMS по номеру ниже.", "Звонить по номеру ниже.", ""));
+        public List<String> forbiddenWords = new ArrayList<>();
+        public int maxLength = 250;
+        public int minLength = 12;
+        public boolean allowColors = true;
+        public boolean quoteNames = true;
+        public boolean requirePrice = true;
+        public boolean requireContact = true;
+
+        void sanitize() {
+            if (types == null || types.isEmpty()) types = new ArrayList<>(Arrays.asList("Продам", "Куплю"));
+            if (categories == null || categories.isEmpty()) categories = new ArrayList<>(Arrays.asList(""));
+            if (contacts == null || contacts.isEmpty()) contacts = new ArrayList<>(Arrays.asList(""));
+            if (forbiddenWords == null) forbiddenWords = new ArrayList<>();
+            maxLength = Math.max(20, Math.min(256, maxLength));
+            minLength = Math.max(0, minLength);
+        }
+    }
+
+    // ---------------------------------------------------------------- значения по умолчанию
+
+    private static List<Profile> defaultProfiles() {
+        List<Profile> l = new ArrayList<>();
+        l.add(new Profile("Больница", new DockCommand("Вызовы", "calls", 0)));
+        l.add(new Profile("ЦПД", new DockCommand("Вызовы", "calls", 0)));
+        l.add(new Profile("СМИ", new DockCommand("Доска объявлений", "ad edit", 0)));
+        return l;
+    }
+
+    private static List<FactionStyle> defaultStyles() {
+        List<FactionStyle> l = new ArrayList<>();
+        l.add(new FactionStyle("Больница", "#E5484D", "+"));
+        l.add(new FactionStyle("ЦПД", "#3B82F6", "Ц"));
+        l.add(new FactionStyle("Полиц", "#3B82F6", "П"));
+        return l;
+    }
+
+    private static final FactionStyle FALLBACK_STYLE = new FactionStyle("", "#8B949E", "!");
+
+    // ---------------------------------------------------------------- доступ
+
+    public Pattern callRe() { return callRe; }
+
+    public Pattern acceptedRe() { return acceptedRe; }
+
+    public FactionStyle styleFor(String faction) {
+        String f = faction == null ? "" : faction.toLowerCase(Locale.ROOT);
+        for (FactionStyle s : factionStyles) {
+            if (s.match != null && !s.match.isEmpty() && f.contains(s.match.toLowerCase(Locale.ROOT))) return s;
+        }
+        return FALLBACK_STYLE;
+    }
+
+    public Profile profile() {
+        for (Profile p : profiles) if (p.name.equals(activeProfile)) return p;
+        return profiles.get(0);
+    }
+
+    public static int rgb(String hex, int fallback) {
+        if (hex == null) return fallback;
+        String h = hex.trim();
+        if (h.startsWith("#")) h = h.substring(1);
+        try {
+            return Integer.parseInt(h, 16) & 0xFFFFFF;
+        } catch (NumberFormatException e) {
+            return fallback;
+        }
+    }
+
+    public int okColor() { return rgb(colorOk, 0x3FB950); }
+
+    public int warnColor() { return rgb(colorWarn, 0xE3B341); }
+
+    public int dangerColor() { return rgb(colorDanger, 0xF85149); }
+
+    // ---------------------------------------------------------------- загрузка / сохранение
+
+    private static Path path() {
+        return FabricLoader.getInstance().getConfigDir().resolve("rpmopshud.json");
+    }
+
+    public static HudConfig load() {
+        HudConfig cfg = null;
+        Path p = path();
+        if (Files.exists(p)) {
+            try {
+                cfg = GSON.fromJson(Files.readString(p, StandardCharsets.UTF_8), HudConfig.class);
+            } catch (Exception e) {
+                RpmOpsHudClient.LOG.error("Не удалось прочитать rpmopshud.json, использую значения по умолчанию", e);
+            }
+        }
+        if (cfg == null) cfg = new HudConfig();
+        cfg.sanitize();
+        cfg.save();
+        return cfg;
+    }
+
+    public void save() {
+        try {
+            Files.writeString(path(), GSON.toJson(this), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            RpmOpsHudClient.LOG.error("Не удалось сохранить rpmopshud.json", e);
+        }
+    }
+
+    private void sanitize() {
+        maxCards = Math.max(1, Math.min(6, maxCards));
+        callLifetimeSec = Math.max(30, Math.min(1800, callLifetimeSec));
+        opacity = Math.max(20, Math.min(100, opacity));
+        cardWidth = Math.max(150, Math.min(320, cardWidth));
+        soundVolume = Math.max(0f, Math.min(1f, soundVolume));
+        adEditChatDelayTicks = Math.max(1, Math.min(60, adEditChatDelayTicks));
+        if (profiles == null || profiles.isEmpty()) profiles = defaultProfiles();
+        for (Profile p : profiles) {
+            if (p.name == null) p.name = "Профиль";
+            if (p.commands == null) p.commands = new ArrayList<>();
+        }
+        if (factionStyles == null) factionStyles = defaultStyles();
+        if (ads == null) ads = new AdSettings();
+        ads.sanitize();
+        boolean found = false;
+        for (Profile p : profiles) if (p.name.equals(activeProfile)) found = true;
+        if (!found) activeProfile = profiles.get(0).name;
+        callRe = compile(callPattern, DEFAULT_CALL_PATTERN);
+        acceptedRe = compile(acceptedPattern, DEFAULT_ACCEPTED_PATTERN);
+    }
+
+    private static Pattern compile(String pattern, String fallback) {
+        try {
+            return Pattern.compile(pattern, FLAGS);
+        } catch (PatternSyntaxException | NullPointerException e) {
+            RpmOpsHudClient.LOG.error("Неверное регулярное выражение в конфиге, использую стандартное: {}", pattern);
+            return Pattern.compile(fallback, FLAGS);
+        }
+    }
+}

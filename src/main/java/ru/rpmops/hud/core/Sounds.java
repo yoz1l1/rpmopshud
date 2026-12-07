@@ -1,0 +1,24 @@
+package ru.rpmops.hud.core;
+
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.sound.PositionedSoundInstance;
+import net.minecraft.registry.Registries;
+import net.minecraft.sound.SoundEvent;
+import net.minecraft.util.Identifier;
+import ru.rpmops.hud.RpmOpsHudClient;
+import ru.rpmops.hud.config.HudConfig;
+
+public final class Sounds {
+    private Sounds() {}
+
+    public static void playCall() {
+        HudConfig cfg = RpmOpsHudClient.config;
+        if (!cfg.soundEnabled || cfg.dnd) return;
+        MinecraftClient mc = MinecraftClient.getInstance();
+        Identifier id = Identifier.tryParse(cfg.callSound);
+        SoundEvent ev = id == null ? null : Registries.SOUND_EVENT.get(id);
+        if (ev == null) ev = Registries.SOUND_EVENT.get(new Identifier("minecraft", "entity.experience_orb.pickup"));
+        if (ev == null) return;
+        mc.getSoundManager().play(PositionedSoundInstance.master(ev, 1.0f, cfg.soundVolume));
+    }
+}

@@ -1,0 +1,102 @@
+package ru.rpmops.hud.core;
+
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.screen.ingame.HandledScreen;
+import net.minecraft.entity.player.PlayerInventory;
+import net.minecraft.item.ItemStack;
+import net.minecraft.screen.slot.Slot;
+import net.minecraft.screen.slot.SlotActionType;
+import ru.rpmops.hud.RpmOpsHudClient;
+import ru.rpmops.hud.config.HudConfig;
+import ru.rpmops.hud.model.CallCard;
+import ru.rpmops.hud.model.CallCard.State;
+
+import java.util.Locale;
+
+/**
+ * «Принять» одной кнопкой: /calls -> ждём меню -> ищем голову вызывающего -> один ЛКМ-клик -> закрываем меню.
+ * Запускается только нажатием игрока и делает ровно один клик, как руками.
+ */
+public final class CallAcceptor {
+    private enum Phase { IDLE, WAIT_MENU, WAIT_ITEMS }
+
+    private Phase phase = Phase.IDLE;
+    private CallCard target;
+    private int ticks;
+    private int itemTicks;
+
+    public boolean busy() { return phase != Phase.IDLE; }
+
+    public void start(CallCard card) {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (busy() || card.state != State.ACTIVE) return;
+        if (mc.player == null || mc.getNetworkHandler() == null) return;
+        long now = System.currentTimeMillis();
+        target = card;
+        card.setState(State.ACCEPTING, now);
+        card.setNote("Открываю меню вызовов...", 3000);
+        phase = Phase.WAIT_MENU;
+        ticks = 0;
+        itemTicks = 0;
+        mc.getNetworkHandler().sendChatCommand(RpmOpsHudClient.config.callsCommand);
+    }
+
+    public void tick(MinecraftClient mc) {
+        if (phase == Phase.IDLE) return;
+        HudConfig cfg = RpmOpsHudClient.config;
+        long now = System.currentTimeMillis();
+
+        if (mc.player == null || target == null) {
+            reset();
+            return;
+        }
+        ticks++;
+        if (ticks > 80) {
+            target.setState(State.ACTIVE, now);
+            target.setNote("Меню вызовов не открылось", 4000);
+            reset();
+            return;
+        }
+        if (!(mc.currentScreen instanceof HandledScreen<?> hs)) return;
+        if (!hs.getTitle().getString().contains(cfg.callsMenuTitle)) return;
+
+        if (phase == Phase.WAIT_MENU) {
+            phase = Phase.WAIT_ITEMS;
+            itemTicks = 0;
+        }
+        itemTicks++;
+
+        Slot slot = find(mc, hs, target.caller);
+        if (slot == null) {
+            if (itemTicks < 6) return; // предметы могут прийти на пару тиков позже окна
+            mc.player.closeHandledScreen();
+            target.by = "";
+            target.setState(State.FAILED, now);
+            target.setNote("Вызов уже принят или истёк", 3500);
+            reset();
+            return;
+        }
+
+        mc.interactionManager.clickSlot(hs.getScreenHandler().syncId, slot.id, 0, SlotActionType.PICKUP, mc.player);
+        mc.player.closeHandledScreen();
+        target.clickedAtMs = now;
+        target.setNote("Жду подтверждения...", 6000);
+        reset();
+    }
+
+    private void reset() {
+        phase = Phase.IDLE;
+        target = null;
+    }
+
+    private static Slot find(MinecraftClient mc, HandledScreen<?> hs, String caller) {
+        String needle = caller.toLowerCase(Locale.ROOT);
+        for (Slot s : hs.getScreenHandler().slots) {
+            if (s.inventory instanceof PlayerInventory) continue;
+            ItemStack st = s.getStack();
+            if (st.isEmpty()) continue;
+            if (ItemText.joined(mc, st).toLowerCase(Locale.ROOT).contains(needle)) return s;
+        }
+        return null;
+    }
+}
