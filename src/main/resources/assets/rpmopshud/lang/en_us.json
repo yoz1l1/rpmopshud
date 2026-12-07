@@ -1,7 +1,7 @@
 {
   "category.rpmopshud": "RPM Ops HUD",
-  "key.rpmopshud.overlay": "Курсор HUD (удерживать)",
-  "key.rpmopshud.accept_first": "Принять первый вызов",
-  "key.rpmopshud.dnd": "Не беспокоить (вкл/выкл)",
-  "key.rpmopshud.profile": "Следующий профиль"
+  "key.rpmopshud.menu": "Open RPM Ops HUD menu",
+  "key.rpmopshud.accept_first": "Accept first call",
+  "key.rpmopshud.dnd": "Do not disturb (toggle)",
+  "key.rpmopshud.profile": "Next profile"
 }
