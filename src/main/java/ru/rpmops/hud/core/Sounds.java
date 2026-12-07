@@ -11,6 +11,15 @@ import ru.rpmops.hud.config.HudConfig;
 public final class Sounds {
     private Sounds() {}
 
+    public static void preview(String soundId) {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        Identifier id = Identifier.tryParse(soundId);
+        SoundEvent event = id == null ? null : Registries.SOUND_EVENT.get(id);
+        if (event == null) return;
+        float volume = Math.max(0.0f, Math.min(1.0f, RpmOpsHudClient.config.soundVolume));
+        mc.getSoundManager().play(PositionedSoundInstance.master(event, 1.0f, volume));
+    }
+
     public static void playCall() {
         HudConfig cfg = RpmOpsHudClient.config;
         if (!cfg.soundEnabled || cfg.dnd) return;
