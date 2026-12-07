@@ -175,19 +175,12 @@ public final class HudLayer {
         ctx.getMatrices().translate(-(gearX + 16), -(gearY + 15), 0);
         Ui.roundedRect(ctx, gearX, gearY, 32, 30, 10,
                 blend(0xFF16263A, 0xFF304966, gearHoverProgress));
-        // Compact, centered gear glyph drawn from primitives (font-independent).
-        int cog = blend(0xFFDCE8F5, 0xFFFFFFFF, gearHoverProgress);
-        int cx = gearX + 16, cy = gearY + 15;
-        Ui.roundedRect(ctx, cx - 3, cy - 3, 6, 6, 3, cog);
-        Ui.roundedRect(ctx, cx - 1, cy - 7, 2, 4, 1, cog);
-        Ui.roundedRect(ctx, cx - 1, cy + 3, 2, 4, 1, cog);
-        Ui.roundedRect(ctx, cx - 7, cy - 1, 4, 2, 1, cog);
-        Ui.roundedRect(ctx, cx + 3, cy - 1, 4, 2, 1, cog);
-        Ui.roundedRect(ctx, cx - 6, cy - 6, 3, 3, 1, cog);
-        Ui.roundedRect(ctx, cx + 3, cy - 6, 3, 3, 1, cog);
-        Ui.roundedRect(ctx, cx - 6, cy + 3, 3, 3, 1, cog);
-        Ui.roundedRect(ctx, cx + 3, cy + 3, 3, 3, 1, cog);
-        Ui.roundedRect(ctx, cx - 2, cy - 2, 4, 4, 2, 0xFF172536);
+        // A clean typographic settings glyph, centered inside a quiet glass button.
+        String gearGlyph = "⚙";
+        int glyphColor = blend(0xFFDCE8F5, 0xFFFFFFFF, gearHoverProgress);
+        int glyphWidth = tr.getWidth(gearGlyph);
+        ctx.drawText(tr, gearGlyph, gearX + (32 - glyphWidth) / 2,
+                gearY + 7, glyphColor, false);
         ctx.getMatrices().pop();
         ctx.fill(x + 14, y + 65, x + W - 14, y + 66, 0x554D6C82);
         if (mediaProfile) {
@@ -196,7 +189,8 @@ public final class HudLayer {
                     ads > 0 ? 0xFFFFCB73 : 0xFF91A2B1, true);
         } else {
             String callsLabel = cpdProfile ? "CPD  /  ВЫЗОВЫ" : "HOSPITAL  /  ВЫЗОВЫ";
-            ctx.drawText(tr, callsLabel, x + 18, y + 76, 0xFFB4C7D7, false);
+            String factionGlyph = hospitalProfile ? "쮧 " : "";
+            ctx.drawText(tr, factionGlyph + callsLabel, x + 18, y + 76, 0xFFB4C7D7, false);
             ctx.drawText(tr, String.valueOf(calls), x + W - 34, y + 76,
                     calls > 0 ? 0xFF64E0B4 : 0xFF91A2B1, true);
         }
@@ -205,5 +199,5 @@ public final class HudLayer {
         ctx.fill(x + 16, y + 100, x + 23, y + 107, 0xFF1F705B);
         ctx.fill(x + 18, y + 102, x + 21, y + 105, 0xFF75E6B9);
         ctx.drawText(tr, tr.trimToWidth(status, W - 52), x + 30, y + 100, 0xFF9DB3C5, false);
-        if (dragging) ctx.drawBorder(x - 1, y - 1, W + 2, H + 2, 0x5568DFFF);
+        // No selection outline while dragging: keep the tablet visually unchanged.
     }}
