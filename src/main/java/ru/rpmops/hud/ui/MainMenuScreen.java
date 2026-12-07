@@ -64,7 +64,7 @@ public final class MainMenuScreen extends Screen {
                     y += 42;
                     int half = (w - 8) / 2;
                     button(x, y, half, "Принять", 0xFF176B4B, () -> RpmOpsHudClient.ACCEPTOR.start(selected));
-                    button(x + half + 8, y, half, "Отклонить / скрыть", 0xFF5A3038, () -> {
+                    button(x + half + 8, y, half, "Скрыть карточку", 0xFF5A3038, () -> {
                         selected.hidden = true;
                         RpmOpsHudClient.toast("Карточка скрыта. Серверный вызов не отменён.");
                     });
