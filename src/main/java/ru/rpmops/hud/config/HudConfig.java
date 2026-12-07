@@ -20,6 +20,8 @@ import java.util.regex.PatternSyntaxException;
 public final class HudConfig {
     public static final String DEFAULT_CALL_PATTERN =
             "\\[ВЫЗОВЫ\\s+([^\\]]+)\\]\\s*.*?поступил\\s+вызов\\s+от\\s+(.+?)\\s+по\\s+причине\\s+(.+?)\\s*[.!]?\\s*$";
+    private static final String LEGACY_CALL_PATTERN =
+            "\\[ВЫЗОВЫ\\s+([^\\]]+)\\]\\s*В вашу фракцию поступил вызов от\\s+(.+?)\\s+по причине\\s+(.+?)\\.?\\s*$";
     public static final String DEFAULT_ACCEPTED_PATTERN =
             "\\[ВЫЗОВЫ\\s+([^\\]]+)\\]\\s*Сотрудник\\s+(.+?)\\s+принял вызов";
 
@@ -317,7 +319,7 @@ public final class HudConfig {
             else if (match.contains("полиц") && style.icon.equals("П")) style.icon = "쮇";
         }
         if (activeProfile == null) activeProfile = "Больница";
-        if (callPattern == null || callPattern.isBlank()) callPattern = DEFAULT_CALL_PATTERN;
+        if (callPattern == null || callPattern.isBlank() || callPattern.equals(LEGACY_CALL_PATTERN)) callPattern = DEFAULT_CALL_PATTERN;
         if (acceptedPattern == null || acceptedPattern.isBlank()) acceptedPattern = DEFAULT_ACCEPTED_PATTERN;
         if (callsCommand == null || callsCommand.isBlank()) callsCommand = "calls";
         if (callsMenuTitle == null || callsMenuTitle.isBlank()) callsMenuTitle = "Вызовы";
