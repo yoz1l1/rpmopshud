@@ -12,7 +12,8 @@ public final class ChatInterceptor {
 
     public static void register() {
         ClientReceiveMessageEvents.ALLOW_GAME.register((message, overlay) -> {
-            if (overlay) return true;
+            // Some RP servers deliver system notifications through the action-bar channel.
+            // Parse both chat and overlay messages; CardManager deduplicates repeats.
             HudConfig cfg = RpmOpsHudClient.config;
             String s = message.getString();
 
