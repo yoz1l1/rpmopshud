@@ -66,18 +66,26 @@ public final class Ui {
     public static void drawBtn(DrawContext ctx, TextRenderer tr, Btn b, int mx, int my, float delta) {
         boolean hover = b.enabled && b.contains(mx, my);
         float target = hover ? 1f : 0f;
-        // Frame-rate independent enough for a lightweight UI easing transition.
-        b.hoverProgress += (target - b.hoverProgress) * Math.min(1f, 0.18f + delta * 0.35f);
-        int bg = !b.enabled ? 0xFF22272E : mix(b.bg, lighten(b.bg, 28), b.hoverProgress);
-        int lift = Math.round(2f * b.hoverProgress);
-        roundedRect(ctx, b.x, b.y + 1, b.w, b.h, 9, 0x44000000);
-        roundedRect(ctx, b.x, b.y - lift, b.w, b.h, 9, bg);
-        roundedRect(ctx, b.x + 8, b.y - lift + 1, Math.max(0, b.w - 16), 2, 1,
-                mix(0x224F718A, 0x8879B9F5, b.hoverProgress));
-        ctx.drawBorder(b.x + 1, b.y - lift, b.w - 2, b.h, mix(0x445B7894, 0xAA8BC5F5, b.hoverProgress));
-        int tw = tr.getWidth(b.label);
-        ctx.drawText(tr, b.label, b.x + (b.w - tw) / 2, b.y + (b.h - 8) / 2 + 1 - lift,
-                b.enabled ? 0xFFF0F5FC : 0xFF7D8590, false);
+        b.hoverProgress += (target - b.hoverProgress) * Math.min(1f, 0.12f + delta * 0.48f);
+        float eased = b.hoverProgress * b.hoverProgress * (3f - 2f * b.hoverProgress);
+        int bg = !b.enabled ? 0xFF202833 : mix(b.bg, lighten(b.bg, 17), eased);
+        int lift = Math.round(2f * eased);
+
+        // iPad-like soft glass button: no hard rectangular outline.
+        roundedRect(ctx, b.x, b.y + 2, b.w, b.h, 12, 0x33000000);
+        roundedRect(ctx, b.x, b.y - lift, b.w, b.h, 12, bg);
+        roundedRect(ctx, b.x + 2, b.y - lift + 1, b.w - 4, Math.max(1, b.h / 2), 10,
+                mix(0x087F9FC4, 0x147F9FC4, eased));
+        roundedRect(ctx, b.x + 10, b.y - lift + 1, Math.max(0, b.w - 20), 1, 1,
+                mix(0x087F9FC4, 0x337F9FC4, eased));
+        if (hover) {
+            roundedRect(ctx, b.x + 1, b.y - lift, 2, b.h, 1, 0x667DB8F2);
+        }
+        int textColor = b.enabled ? 0xFFF0F5FC : 0xFF778493;
+        String label = tr.trimToWidth(b.label, Math.max(0, b.w - 24));
+        int tw = tr.getWidth(label);
+        ctx.drawText(tr, label, b.x + (b.w - tw) / 2,
+                b.y + (b.h - 8) / 2 + 1 - lift, textColor, false);
     }
 
     private static int mix(int from, int to, float t) {
