@@ -52,7 +52,7 @@ public final class MainMenuScreen extends Screen {
         } else if (page.equals("Внешний вид")) {
             HudConfig c = RpmOpsHudClient.config;
             button(x, y, w, "◐   Прозрачность интерфейса: " + c.opacity + "%", 0xFF24364A,
-                    () -> { c.opacity = c.opacity >= 100 ? 35 : c.opacity + 5; c.save(); rebuildButtons(); }); y += 48;
+                    () -> { c.opacity = c.opacity >= 100 ? 35 : c.opacity + 5; c.storeActiveProfileSettings(); c.save(); rebuildButtons(); }); y += 48;
             button(x, y, w, "▤   Ширина карточек: " + c.cardWidth + " px", 0xFF24364A,
                     () -> { c.cardWidth = c.cardWidth >= 300 ? 170 : c.cardWidth + 10; c.save(); rebuildButtons(); }); y += 48;
             button(x, y, w, "▦   Количество карточек: " + c.maxCards, 0xFF24364A,
