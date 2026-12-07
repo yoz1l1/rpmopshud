@@ -308,6 +308,14 @@ public final class HudConfig {
         if (factionStyles == null) factionStyles = new ArrayList<>();
         factionStyles.removeIf(s -> s == null);
         if (factionStyles.isEmpty()) factionStyles = defaultStyles();
+        // Migrate only the stock text initials; leave user-customized icons untouched.
+        for (FactionStyle style : factionStyles) {
+            if (style.match == null || style.icon == null) continue;
+            String match = style.match.toLowerCase(Locale.ROOT);
+            if (match.contains("больниц") && style.icon.equals("+")) style.icon = "쮧";
+            else if (match.contains("цпд") && style.icon.equals("Ц")) style.icon = "쮇";
+            else if (match.contains("полиц") && style.icon.equals("П")) style.icon = "쮇";
+        }
         if (activeProfile == null) activeProfile = "Больница";
         if (callPattern == null || callPattern.isBlank()) callPattern = DEFAULT_CALL_PATTERN;
         if (acceptedPattern == null || acceptedPattern.isBlank()) acceptedPattern = DEFAULT_ACCEPTED_PATTERN;
