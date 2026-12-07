@@ -60,15 +60,18 @@ public final class MainMenuScreen extends Screen {
                     if (shown >= 3) break;
                     final ru.rpmops.hud.model.CallCard selected = call;
                     String summary = selected.caller + "  ·  " + selected.faction + "  ·  " + selected.reason;
-                    button(x, y, w, "✚   " + textRenderer.trimToWidth(summary, w - 42), 0xFF1D3042, () -> {});
-                    y += 42;
+                    buttons.add(new Ui.Btn(x, y, w, 26,
+                            "✚   " + textRenderer.trimToWidth(summary, w - 42), 0xFF1D3042, () -> {}));
+                    y += 30;
                     int half = (w - 8) / 2;
-                    button(x, y, half, "Принять", 0xFF176B4B, () -> RpmOpsHudClient.ACCEPTOR.start(selected));
-                    button(x + half + 8, y, half, "Скрыть карточку", 0xFF5A3038, () -> {
+                    buttons.add(new Ui.Btn(x, y, half, 24, "Принять", 0xFF176B4B,
+                            () -> RpmOpsHudClient.ACCEPTOR.start(selected)));
+                    buttons.add(new Ui.Btn(x + half + 8, y, half, 24, "Скрыть карточку", 0xFF5A3038, () -> {
                         selected.hidden = true;
                         RpmOpsHudClient.toast("Карточка скрыта. Серверный вызов не отменён.");
-                    });
-                    y += 46;
+                        rebuildButtons();
+                    }));
+                    y += 32;
                     shown++;
                 }
                 if (calls.size() > shown) {
