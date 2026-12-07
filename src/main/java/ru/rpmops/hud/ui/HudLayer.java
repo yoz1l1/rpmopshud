@@ -34,8 +34,12 @@ public final class HudLayer {
         MinecraftClient mc = MinecraftClient.getInstance();
         if (mc.player == null || mc.options.hudHidden || mc.currentScreen != null) return;
         HudConfig cfg = RpmOpsHudClient.config;
-        if (cfg.dnd) return;
         TextRenderer tr = mc.textRenderer;
+        if (cfg.dnd) {
+            CardRenderer.drawCompact(ctx, tr, cfg.hudX, cfg.hudY,
+                    RpmOpsHudClient.CARDS.activeCount());
+            return;
+        }
         long now = System.currentTimeMillis();
         List<CallCard> list = RpmOpsHudClient.CARDS.visible();
         if (list.isEmpty()) return;
