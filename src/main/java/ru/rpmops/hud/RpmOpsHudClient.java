@@ -19,7 +19,7 @@ import ru.rpmops.hud.core.ChatInterceptor;
 import ru.rpmops.hud.core.Cooldowns;
 import ru.rpmops.hud.model.CallCard;
 import ru.rpmops.hud.ui.HudLayer;
-import ru.rpmops.hud.ui.OverlayScreen;
+import ru.rpmops.hud.ui.MainMenuScreen;
 
 import java.util.List;
 
@@ -31,7 +31,7 @@ public final class RpmOpsHudClient implements ClientModInitializer {
     public static final CallAcceptor ACCEPTOR = new CallAcceptor();
     public static final Cooldowns COOLDOWNS = new Cooldowns();
 
-    public static KeyBinding KEY_OVERLAY;
+    public static KeyBinding KEY_MENU;
     public static KeyBinding KEY_ACCEPT_FIRST;
     public static KeyBinding KEY_DND;
     public static KeyBinding KEY_PROFILE;
@@ -40,8 +40,8 @@ public final class RpmOpsHudClient implements ClientModInitializer {
     public void onInitializeClient() {
         config = HudConfig.load();
 
-        KEY_OVERLAY = KeyBindingHelper.registerKeyBinding(new KeyBinding(
-                "key.rpmopshud.overlay", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_LEFT_ALT, "category.rpmopshud"));
+        KEY_MENU = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+                "key.rpmopshud.menu", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_F8, "category.rpmopshud"));
         KEY_ACCEPT_FIRST = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.rpmopshud.accept_first", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_UNKNOWN, "category.rpmopshud"));
         KEY_DND = KeyBindingHelper.registerKeyBinding(new KeyBinding(
@@ -62,14 +62,14 @@ public final class RpmOpsHudClient implements ClientModInitializer {
         ACCEPTOR.tick(mc);
         AdSender.tick(mc);
 
+        while (KEY_MENU.wasPressed()) {
+            if (mc.currentScreen == null) mc.setScreen(new MainMenuScreen());
+        }
         while (KEY_DND.wasPressed()) toggleDnd();
         while (KEY_PROFILE.wasPressed()) cycleProfile();
         while (KEY_ACCEPT_FIRST.wasPressed()) {
             CallCard c = CARDS.firstActive();
             if (c != null) ACCEPTOR.start(c);
-        }
-        if (mc.currentScreen == null && KEY_OVERLAY.isPressed()) {
-            mc.setScreen(new OverlayScreen());
         }
     }
 
@@ -87,6 +87,7 @@ public final class RpmOpsHudClient implements ClientModInitializer {
 
     public static void cycleProfile() {
         List<HudConfig.Profile> ps = config.profiles;
+        if (ps == null || ps.isEmpty()) return;
         int idx = 0;
         for (int i = 0; i < ps.size(); i++) {
             if (ps.get(i).name.equals(config.activeProfile)) idx = i;
