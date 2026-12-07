@@ -75,22 +75,21 @@ public final class AdBoardPanel {
 
     public static void register() {
         ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
-            if (!isBoard(screen)) return;
-            HandledScreen<?> hs = (HandledScreen<?>) screen;
-            entries = new ArrayList<>();
-            hits.clear();
-            if (silentScanRequested) {
-                // Server contents arrive in the inventory packets after the open-screen packet.
-                // Read them at end-of-tick and close before the next render pass.
+            if (silentScanRequested && screen instanceof HandledScreen<?> pendingMenu) {
+                boolean board = isBoard(screen);
                 ScreenEvents.afterTick(screen).register(s -> {
                     if (silentScanRequested && client.currentScreen == s && client.player != null) {
-                        refresh(client, hs);
+                        if (board) refresh(client, pendingMenu);
                         silentScanRequested = false;
                         client.player.closeHandledScreen();
                     }
                 });
                 return;
             }
+            if (!isBoard(screen)) return;
+            HandledScreen<?> hs = (HandledScreen<?>) screen;
+            entries = new ArrayList<>();
+            hits.clear();
             refresh(client, hs);
             // The same handled screen can be reopened after cancelling the composer.
             // Avoid stacking duplicate render/click/tick listeners on that instance.
