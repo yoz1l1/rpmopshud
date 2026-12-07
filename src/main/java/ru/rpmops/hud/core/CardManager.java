@@ -133,6 +133,19 @@ public final class CardManager {
         return n;
     }
 
+    /** Counts every active card in the selected faction, including cards beyond the HUD display limit. */
+    public int activeCountForFaction(String firstToken, String secondToken) {
+        String first = firstToken == null ? "" : firstToken.toLowerCase(java.util.Locale.ROOT);
+        String second = secondToken == null ? "" : secondToken.toLowerCase(java.util.Locale.ROOT);
+        int count = 0;
+        for (CallCard card : cards) {
+            if (card.hidden || (card.state != State.ACTIVE && card.state != State.ACCEPTING)) continue;
+            String faction = card.faction == null ? "" : card.faction.toLowerCase(java.util.Locale.ROOT);
+            if ((!first.isEmpty() && faction.contains(first)) || (!second.isEmpty() && faction.contains(second))) count++;
+        }
+        return count;
+    }
+
     public CallCard firstActive() {
         for (CallCard c : cards) if (!c.hidden && c.state == State.ACTIVE) return c;
         return null;
