@@ -123,12 +123,19 @@ public final class HudConfig {
         public boolean requireContact = true;
 
         void sanitize() {
-            if (types == null || types.isEmpty()) types = new ArrayList<>(Arrays.asList("Продам", "Куплю"));
-            if (categories == null || categories.isEmpty()) categories = new ArrayList<>(Arrays.asList(""));
-            if (contacts == null || contacts.isEmpty()) contacts = new ArrayList<>(Arrays.asList(""));
+            if (types == null) types = new ArrayList<>();
+            types.removeIf(v -> v == null);
+            if (types.isEmpty()) types.addAll(Arrays.asList("Продам", "Куплю"));
+            if (categories == null) categories = new ArrayList<>();
+            categories.removeIf(v -> v == null);
+            if (categories.isEmpty()) categories.add("");
+            if (contacts == null) contacts = new ArrayList<>();
+            contacts.removeIf(v -> v == null);
+            if (contacts.isEmpty()) contacts.add("");
             if (forbiddenWords == null) forbiddenWords = new ArrayList<>();
+            forbiddenWords.removeIf(v -> v == null || v.isBlank());
             maxLength = Math.max(20, Math.min(256, maxLength));
-            minLength = Math.max(0, minLength);
+            minLength = Math.max(0, Math.min(maxLength, minLength));
         }
     }
 
@@ -167,8 +174,8 @@ public final class HudConfig {
     }
 
     public Profile profile() {
-        for (Profile p : profiles) if (p.name.equals(activeProfile)) return p;
-        return profiles.get(0);
+        for (Profile p : profiles) if (p != null && p.name != null && p.name.equals(activeProfile)) return p;
+        return profiles.isEmpty() ? new Profile("Больница") : profiles.get(0);
     }
 
     public static int rgb(String hex, int fallback) {
@@ -225,12 +232,28 @@ public final class HudConfig {
         cardWidth = Math.max(150, Math.min(320, cardWidth));
         soundVolume = Math.max(0f, Math.min(1f, soundVolume));
         adEditChatDelayTicks = Math.max(1, Math.min(60, adEditChatDelayTicks));
-        if (profiles == null || profiles.isEmpty()) profiles = defaultProfiles();
+        if (profiles == null) profiles = new ArrayList<>();
+        profiles.removeIf(p -> p == null);
+        if (profiles.isEmpty()) profiles = defaultProfiles();
         for (Profile p : profiles) {
-            if (p.name == null) p.name = "Профиль";
+            if (p.name == null || p.name.isBlank()) p.name = "Профиль";
             if (p.commands == null) p.commands = new ArrayList<>();
+            p.commands.removeIf(cmd -> cmd == null || cmd.command == null || cmd.command.isBlank());
         }
-        if (factionStyles == null) factionStyles = defaultStyles();
+        if (factionStyles == null) factionStyles = new ArrayList<>();
+        factionStyles.removeIf(s -> s == null);
+        if (factionStyles.isEmpty()) factionStyles = defaultStyles();
+        if (activeProfile == null) activeProfile = "Больница";
+        if (callPattern == null || callPattern.isBlank()) callPattern = DEFAULT_CALL_PATTERN;
+        if (acceptedPattern == null || acceptedPattern.isBlank()) acceptedPattern = DEFAULT_ACCEPTED_PATTERN;
+        if (callsCommand == null || callsCommand.isBlank()) callsCommand = "calls";
+        if (callsMenuTitle == null || callsMenuTitle.isBlank()) callsMenuTitle = "Вызовы";
+        if (adMenuTitle == null || adMenuTitle.isBlank()) adMenuTitle = "Доска объявлений";
+        if (callSound == null || callSound.isBlank()) callSound = "minecraft:entity.experience_orb.pickup";
+        if (colorOk == null) colorOk = "#3FB950";
+        if (colorWarn == null) colorWarn = "#E3B341";
+        if (colorDanger == null) colorDanger = "#F85149";
+        if (Float.isNaN(soundVolume) || Float.isInfinite(soundVolume)) soundVolume = 0.8f;
         if (ads == null) ads = new AdSettings();
         ads.sanitize();
         boolean found = false;
