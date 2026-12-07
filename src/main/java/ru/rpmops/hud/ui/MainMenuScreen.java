@@ -5,6 +5,7 @@ import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.text.Text;
 import ru.rpmops.hud.RpmOpsHudClient;
 import ru.rpmops.hud.config.HudConfig;
+import ru.rpmops.hud.core.Sounds;
 
 import java.awt.Color;
 import java.util.ArrayList;
@@ -27,6 +28,18 @@ public final class MainMenuScreen extends Screen {
     private int brightnessX, brightnessY, brightnessW;
     private int widthX, widthY, widthW;
     private int rightColumnX, rightColumnW, leftColumnW;
+    private int soundVolumeX, soundVolumeY, soundVolumeW;
+    private boolean draggingSoundVolume;
+    private static final String[] CALL_SOUNDS = {
+            "minecraft:block.amethyst_block.chime",
+            "minecraft:block.note_block.pling",
+            "minecraft:block.note_block.bell",
+            "minecraft:entity.player.levelup",
+            "minecraft:entity.experience_orb.pickup"
+    };
+    private static final String[] CALL_SOUND_LABELS = {
+            "Кристальный звон", "Мягкий пинг", "Чёткий сигнал", "Яркое уведомление", "Сфера опыта"
+    };
 
     public MainMenuScreen() { this("Обзор"); }
     public MainMenuScreen(String startPage) {
@@ -89,11 +102,19 @@ public final class MainMenuScreen extends Screen {
             // Animated three-card profile carousel is rendered independently.
         } else if (page.equals("Персонализация")) {
             HudConfig c = RpmOpsHudClient.config;
-            add(rightColumnX(), py + 302, rightColumnW(), "ЗВУК УВЕДОМЛЕНИЙ: " + (c.soundEnabled ? "ВКЛ" : "ВЫКЛ"),
+            int sx = rightColumnX(), sw = rightColumnW();
+            addSized(sx, py + 326, Math.max(70, sw - 42), 30,
+                    "ЗВУК УВЕДОМЛЕНИЙ: " + (c.soundEnabled ? "ВКЛ" : "ВЫКЛ"),
                     0xFF202D40, () -> { c.soundEnabled = !c.soundEnabled; c.storeActiveProfileSettings(); c.save(); rebuildButtons(); });
-            add(rightColumnX(), py + 346, rightColumnW(), "ДУБЛИ В ЧАТЕ: " + (c.hideChatDuplicates ? "СКРЫВАТЬ" : "ПОКАЗЫВАТЬ"),
+            addSized(sx + sw - 36, py + 326, 36, 30, "♪", 0xFF263B52,
+                    () -> Sounds.preview(c.callSound));
+            addSized(sx, py + 362, sw, 30, "МЕЛОДИЯ: " + callSoundLabel(c.callSound) + "   ›",
+                    0xFF202D40, () -> cycleCallSound());
+            addSized(sx, py + 398, sw, 30,
+                    "ДУБЛИ В ЧАТЕ: " + (c.hideChatDuplicates ? "СКРЫВАТЬ" : "ПОКАЗЫВАТЬ"),
                     0xFF202D40, () -> { c.hideChatDuplicates = !c.hideChatDuplicates; c.storeActiveProfileSettings(); c.save(); rebuildButtons(); });
-            add(rightColumnX(), py + 390, rightColumnW(), "СБРОСИТЬ ЦВЕТ", 0xFF303449, () -> {
+            int resetW = Math.min(250, Math.max(150, (pw - 90) / 2));
+            addSized(px + 34, py + 390, resetW, 30, "СБРОСИТЬ ЦВЕТ", 0xFF303449, () -> {
                 c.accentHue = .61f; c.accentSaturation = .52f; c.accentBrightness = 1f;
                 updateAccent(); c.save();
             });
@@ -102,6 +123,29 @@ public final class MainMenuScreen extends Screen {
 
     private void add(int x, int y, int w, String label, int color, Runnable action) {
         buttons.add(new Ui.Btn(x, y, w, 38, label, color, action));
+    }
+
+    private void addSized(int x, int y, int w, int h, String label, int color, Runnable action) {
+        buttons.add(new Ui.Btn(x, y, w, h, label, color, action));
+    }
+
+    private static String callSoundLabel(String id) {
+        for (int i = 0; i < CALL_SOUNDS.length; i++) {
+            if (CALL_SOUNDS[i].equals(id)) return CALL_SOUND_LABELS[i];
+        }
+        return "Пользовательский";
+    }
+
+    private void cycleCallSound() {
+        HudConfig c = RpmOpsHudClient.config;
+        int current = 0;
+        for (int i = 0; i < CALL_SOUNDS.length; i++) {
+            if (CALL_SOUNDS[i].equals(c.callSound)) { current = i; break; }
+        }
+        c.callSound = CALL_SOUNDS[(current + 1) % CALL_SOUNDS.length];
+        c.save();
+        Sounds.preview(c.callSound);
+        rebuildButtons();
     }
     private int rightColumnX() { return px + pw / 2 + 12; }
     private int rightColumnW() { return Math.max(120, px + pw - 34 - rightColumnX()); }
@@ -328,6 +372,10 @@ public final class MainMenuScreen extends Screen {
                 rightColumnX, py + 239, 0xFFDCE7F4, true);
         widthX = rightColumnX; widthY = py + 264; widthW = rightColumnW;
         drawSlider(ctx, widthX, widthY, widthW, (c.cardWidth - 150) / 170f, accent());
+        ctx.drawText(textRenderer, "ГРОМКОСТЬ УВЕДОМЛЕНИЙ  " + Math.round(c.soundVolume * 100) + "%",
+                rightColumnX, py + 283, 0xFFDCE7F4, true);
+        soundVolumeX = rightColumnX; soundVolumeY = py + 303; soundVolumeW = rightColumnW;
+        drawSlider(ctx, soundVolumeX, soundVolumeY, soundVolumeW, c.soundVolume, accent());
     }
 
     private void drawSlider(DrawContext ctx, int x, int y, int w, float value, int color) {
@@ -433,6 +481,12 @@ public final class MainMenuScreen extends Screen {
         c.storeActiveProfileSettings(); c.save();
     }
 
+    private void setSoundVolume(double mx) {
+        HudConfig c = RpmOpsHudClient.config;
+        c.soundVolume = (float)Math.max(0, Math.min(1, (mx - soundVolumeX) / Math.max(1, soundVolumeW)));
+        c.save();
+    }
+
     @Override public boolean mouseScrolled(double mx, double my, double horizontalAmount, double verticalAmount) {
         if ("Руководство".equals(page)) {
             int gx = px + 34, gy = py + 174, gw = pw - 68, gh = ph - 224;
@@ -466,6 +520,9 @@ public final class MainMenuScreen extends Screen {
             if (mx >= widthX - 5 && mx <= widthX + widthW + 5 && Math.abs(my - widthY) < 12) {
                 draggingWidth = true; setWidth(mx); return true;
             }
+            if (mx >= soundVolumeX - 5 && mx <= soundVolumeX + soundVolumeW + 5 && Math.abs(my - soundVolumeY) < 12) {
+                draggingSoundVolume = true; setSoundVolume(mx); return true;
+            }
         }
         for (Ui.Btn b : buttons) if (b.contains(mx, my)) {
             b.action.run();
@@ -487,6 +544,7 @@ public final class MainMenuScreen extends Screen {
         if (draggingOpacity) { setOpacity(mx); return true; }
         if (draggingBrightness) { setBrightness(mx); return true; }
         if (draggingWidth) { setWidth(mx); return true; }
+        if (draggingSoundVolume) { setSoundVolume(mx); return true; }
         if (page.equals("Персонализация") && mx >= paletteX - 2 && mx <= paletteX + paletteW + 2 &&
                 my >= paletteY - 2 && my <= paletteY + paletteH + 2) { setPalette(mx, my); return true; }
         return super.mouseDragged(mx, my, button, dx, dy);
@@ -495,6 +553,7 @@ public final class MainMenuScreen extends Screen {
     @Override public boolean mouseReleased(double mx, double my, int button) {
         if (button == 0) {
             draggingPanel = draggingOpacity = draggingBrightness = draggingWidth = false;
+            draggingSoundVolume = false;
             RpmOpsHudClient.config.save();
             return true;
         }
