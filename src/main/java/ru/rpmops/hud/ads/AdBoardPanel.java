@@ -18,7 +18,10 @@ import ru.rpmops.hud.core.ItemText;
 import ru.rpmops.hud.ui.Ui;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Set;
+import java.util.WeakHashMap;
 
 /**
  * Панель СМИ слева от меню «Доска объявлений»: полный текст каждого объявления и кнопки действий.
@@ -28,6 +31,8 @@ public final class AdBoardPanel {
     private AdBoardPanel() {}
 
     private static final List<Ui.Btn> hits = new ArrayList<>();
+    private static final Set<Screen> registeredScreens =
+            Collections.newSetFromMap(new WeakHashMap<>());
     private static List<AdEntry> entries = new ArrayList<>();
 
     private static int confirmSlot = -1;
@@ -45,6 +50,9 @@ public final class AdBoardPanel {
             entries = new ArrayList<>();
             hits.clear();
             refresh(client, hs);
+            // The same handled screen can be reopened after cancelling the composer.
+            // Avoid stacking duplicate render/click/tick listeners on that instance.
+            if (!registeredScreens.add(screen)) return;
             ScreenEvents.afterTick(screen).register(s -> {
                 if (++refreshTickCounter >= 5) {
                     refreshTickCounter = 0;
