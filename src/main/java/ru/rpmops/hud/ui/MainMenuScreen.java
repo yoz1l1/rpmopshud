@@ -25,6 +25,7 @@ public final class MainMenuScreen extends Screen {
     private int opacityX, opacityY, opacityW;
     private int brightnessX, brightnessY, brightnessW;
     private int widthX, widthY, widthW;
+    private int rightColumnX, rightColumnW, leftColumnW;
 
     public MainMenuScreen() { this("Обзор"); }
     public MainMenuScreen(String startPage) {
@@ -82,11 +83,11 @@ public final class MainMenuScreen extends Screen {
             // Animated three-card profile carousel is rendered independently.
         } else if (page.equals("Персонализация")) {
             HudConfig c = RpmOpsHudClient.config;
-            add(x + 330, y + 148, w - 330, "ЗВУК УВЕДОМЛЕНИЙ: " + (c.soundEnabled ? "ВКЛ" : "ВЫКЛ"),
+            add(rightColumnX(), y + 148, rightColumnW(), "ЗВУК УВЕДОМЛЕНИЙ: " + (c.soundEnabled ? "ВКЛ" : "ВЫКЛ"),
                     0xFF202D40, () -> { c.soundEnabled = !c.soundEnabled; c.storeActiveProfileSettings(); c.save(); rebuildButtons(); });
-            add(x + 330, y + 192, w - 330, "ДУБЛИ В ЧАТЕ: " + (c.hideChatDuplicates ? "СКРЫВАТЬ" : "ПОКАЗЫВАТЬ"),
+            add(rightColumnX(), y + 192, rightColumnW(), "ДУБЛИ В ЧАТЕ: " + (c.hideChatDuplicates ? "СКРЫВАТЬ" : "ПОКАЗЫВАТЬ"),
                     0xFF202D40, () -> { c.hideChatDuplicates = !c.hideChatDuplicates; c.storeActiveProfileSettings(); c.save(); rebuildButtons(); });
-            add(x + 330, y + 236, w - 330, "СБРОСИТЬ ЦВЕТ", 0xFF303449, () -> {
+            add(rightColumnX(), y + 236, rightColumnW(), "СБРОСИТЬ ЦВЕТ", 0xFF303449, () -> {
                 c.accentHue = .61f; c.accentSaturation = .52f; c.accentBrightness = 1f;
                 updateAccent(); c.save();
             });
@@ -96,6 +97,9 @@ public final class MainMenuScreen extends Screen {
     private void add(int x, int y, int w, String label, int color, Runnable action) {
         buttons.add(new Ui.Btn(x, y, w, 38, label, color, action));
     }
+    private int rightColumnX() { return px + pw / 2 + 12; }
+    private int rightColumnW() { return Math.max(120, px + pw - 34 - rightColumnX()); }
+
     private void setPage(String value) { page = value; pageChangedAt = System.currentTimeMillis(); rebuildButtons(); }
 
     @Override public void render(DrawContext ctx, int mx, int my, float delta) {
@@ -264,10 +268,13 @@ public final class MainMenuScreen extends Screen {
     private void renderPersonalization(DrawContext ctx, int mx, int my) {
         HudConfig c = RpmOpsHudClient.config;
         int left = px + 34;
+        leftColumnW = Math.min(250, Math.max(150, (pw - 90) / 2));
+        rightColumnX = rightColumnX();
+        rightColumnW = rightColumnW();
         ctx.drawText(textRenderer, "ЦВЕТОВАЯ ПАЛИТРА", left, py + 174, 0xFFDCE7F4, true);
         ctx.drawText(textRenderer, "Выбери оттенок по горизонтали и мягкость по вертикали",
                 left, py + 188, 0xFF879BB0, false);
-        paletteX = left; paletteY = py + 210; paletteW = 250; paletteH = 112;
+        paletteX = left; paletteY = py + 210; paletteW = leftColumnW; paletteH = 112;
         int cols = 50, rows = 22;
         for (int ix = 0; ix < cols; ix++) {
             for (int iy = 0; iy < rows; iy++) {
@@ -285,21 +292,22 @@ public final class MainMenuScreen extends Screen {
         int markerY = paletteY + (int)((1f - c.accentSaturation) * (paletteH - 1));
         ctx.drawBorder(markerX - 4, markerY - 4, 9, 9, 0xFFFFFFFF);
         ctx.drawText(textRenderer, "ЯРКОСТЬ / СВЕТЛОТА", left, py + 337, 0xFFDCE7F4, true);
-        brightnessX = left; brightnessY = py + 355; brightnessW = 250;
+        brightnessX = left; brightnessY = py + 355; brightnessW = leftColumnW;
         drawSlider(ctx, brightnessX, brightnessY, brightnessW, c.accentBrightness, 0xFFFFFFFF);
         ctx.drawText(textRenderer, "ПРОЗРАЧНОСТЬ ПЛАНШЕТА  " + c.opacity + "%",
-                px + 330, py + 174, 0xFFDCE7F4, true);
-        opacityX = px + 330; opacityY = py + 199; opacityW = pw - 365;
+                rightColumnX, py + 174, 0xFFDCE7F4, true);
+        opacityX = rightColumnX; opacityY = py + 199; opacityW = rightColumnW;
         drawSlider(ctx, opacityX, opacityY, opacityW, c.opacity / 100f, accent());
         ctx.drawText(textRenderer, "ШИРИНА КАРТОЧЕК  " + c.cardWidth + " PX",
-                px + 330, py + 239, 0xFFDCE7F4, true);
-        widthX = px + 330; widthY = py + 264; widthW = pw - 365;
+                rightColumnX, py + 239, 0xFFDCE7F4, true);
+        widthX = rightColumnX; widthY = py + 264; widthW = rightColumnW;
         drawSlider(ctx, widthX, widthY, widthW, (c.cardWidth - 150) / 170f, accent());
-        ctx.fill(px + 330, py + 302, px + pw - 34, py + 343, 0x552D4055);
-        ctx.drawBorder(px + 330, py + 302, pw - 364, 41, 0x554F6C8A);
-        ctx.fill(px + 344, py + 313, px + 361, py + 330, tint(accent(), 255));
-        ctx.drawText(textRenderer, "ТЕКУЩИЙ АКЦЕНТ  " + c.accentColor.toUpperCase(Locale.ROOT),
-                px + 370, py + 317, 0xFFDCE7F4, false);
+        Ui.roundedRect(ctx, rightColumnX, py + 302, rightColumnW, 41, 9, 0x552D4055);
+        ctx.drawBorder(rightColumnX, py + 302, rightColumnW, 41, 0x554F6C8A);
+        Ui.roundedRect(ctx, rightColumnX + 12, py + 313, 17, 17, 5, tint(accent(), 255));
+        String accentLabel = "АКЦЕНТ  " + c.accentColor.toUpperCase(Locale.ROOT);
+        ctx.drawText(textRenderer, textRenderer.trimToWidth(accentLabel, rightColumnW - 48),
+                rightColumnX + 40, py + 317, 0xFFDCE7F4, false);
     }
 
     private void drawSlider(DrawContext ctx, int x, int y, int w, float value, int color) {
