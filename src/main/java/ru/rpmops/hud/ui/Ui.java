@@ -48,13 +48,33 @@ public final class Ui {
     }
 
     public static void drawBtn(DrawContext ctx, TextRenderer tr, Btn b, int mx, int my) {
+        drawBtn(ctx, tr, b, mx, my, 1f);
+    }
+
+    public static void drawBtn(DrawContext ctx, TextRenderer tr, Btn b, int mx, int my, float delta) {
         boolean hover = b.enabled && b.contains(mx, my);
-        int bg = !b.enabled ? 0xFF22272E : (hover ? lighten(b.bg, 30) : b.bg);
-        ctx.fill(b.x, b.y, b.x + b.w, b.y + b.h, bg);
-        ctx.drawBorder(b.x, b.y, b.w, b.h, 0x33FFFFFF);
+        float target = hover ? 1f : 0f;
+        // Frame-rate independent enough for a lightweight UI easing transition.
+        b.hoverProgress += (target - b.hoverProgress) * Math.min(1f, 0.18f + delta * 0.35f);
+        int bg = !b.enabled ? 0xFF22272E : mix(b.bg, lighten(b.bg, 28), b.hoverProgress);
+        int lift = Math.round(2f * b.hoverProgress);
+        ctx.fill(b.x, b.y + 1, b.x + b.w, b.y + b.h + 1, 0x44000000);
+        ctx.fill(b.x, b.y - lift, b.x + b.w, b.y + b.h - lift, bg);
+        ctx.fill(b.x + 1, b.y - lift + 1, b.x + b.w - 1, b.y - lift + 3,
+                mix(0x224F718A, 0x8879B9F5, b.hoverProgress));
+        ctx.drawBorder(b.x, b.y - lift, b.w, b.h, mix(0x445B7894, 0xAA8BC5F5, b.hoverProgress));
         int tw = tr.getWidth(b.label);
-        ctx.drawText(tr, b.label, b.x + (b.w - tw) / 2, b.y + (b.h - 8) / 2 + 1,
-                b.enabled ? 0xFFFFFFFF : 0xFF7D8590, false);
+        ctx.drawText(tr, b.label, b.x + (b.w - tw) / 2, b.y + (b.h - 8) / 2 + 1 - lift,
+                b.enabled ? 0xFFF0F5FC : 0xFF7D8590, false);
+    }
+
+    private static int mix(int from, int to, float t) {
+        t = Math.max(0f, Math.min(1f, t));
+        int a = Math.round(((from >>> 24) & 255) * (1f - t) + ((to >>> 24) & 255) * t);
+        int r = Math.round(((from >>> 16) & 255) * (1f - t) + ((to >>> 16) & 255) * t);
+        int g = Math.round(((from >>> 8) & 255) * (1f - t) + ((to >>> 8) & 255) * t);
+        int b = Math.round((from & 255) * (1f - t) + (to & 255) * t);
+        return (a << 24) | (r << 16) | (g << 8) | b;
     }
 
     public static String mmss(long ms) {
