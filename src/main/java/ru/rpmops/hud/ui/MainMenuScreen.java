@@ -107,8 +107,9 @@ public final class MainMenuScreen extends Screen {
         int a = accent();
         // Floating tablet body, layered glass and a restrained edge glow.
         ctx.fill(px - 5, py - 5, px + pw + 5, py + ph + 5, 0x66000000);
-        ctx.fill(px, py, px + pw, py + ph, 0xF20A101B);
-        ctx.fill(px + 2, py + 2, px + pw - 2, py + ph - 2, 0xF2121C2A);
+        int glassAlpha = 105 + RpmOpsHudClient.config.opacity * 150 / 100;
+        ctx.fill(px, py, px + pw, py + ph, (glassAlpha << 24) | 0x0A101B);
+        ctx.fill(px + 2, py + 2, px + pw - 2, py + ph - 2, (glassAlpha << 24) | 0x121C2A);
         ctx.drawBorder(px, py, pw, ph, 0xAA75859A);
         ctx.fill(px + 1, py + 1, px + pw - 1, py + 3, tint(a, 220));
         ctx.fill(px + 18, py + 18, px + pw - 18, py + 74, 0xAA080D15);
@@ -238,7 +239,7 @@ public final class MainMenuScreen extends Screen {
             int color = line.isEmpty() ? 0xFF879BB0 :
                     (line.equals(line.toUpperCase(Locale.ROOT)) && line.length() > 2 ? accent() : 0xFFD1DCE8);
             ctx.drawText(textRenderer, textRenderer.trimToWidth(line, w - 28), x + 16, lineY, color, false);
-            lineY += 13;
+            lineY += 11;
             if (lineY > y + h - 10) break;
         }
     }
