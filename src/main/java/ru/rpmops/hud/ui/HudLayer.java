@@ -112,23 +112,33 @@ public final class HudLayer {
         int bodyAlpha = 105 + opacity * 150 / 100;
         int body = (bodyAlpha << 24) | 0x0B111C;
         int pulse = (int)(Math.sin(time / 430.0) * 10 + 22);
-        Ui.roundedRect(ctx, x - 5, y - 5, W + 10, H + 10, 22, 0x44000000);
-        Ui.roundedRect(ctx, x - 2, y - 2, W + 4, H + 4, 22, (pulse << 24) | (accent & 0xFFFFFF));
+        Ui.roundedRect(ctx, x - 3, y - 3, W + 6, H + 6, 21, 0x22000000);
         Ui.roundedRect(ctx, x, y, W, H, 20, body);
         Ui.roundedRect(ctx, x + 2, y + 2, W - 4, H - 4, 18, (bodyAlpha << 24) | 0x111D2B);
-        ctx.drawBorder(x + 10, y + 1, W - 20, H - 2, 0x8875859A);
+        ctx.drawBorder(x + 12, y + 1, W - 24, H - 2, 0x2275859A);
         Ui.roundedRect(ctx, x + 14, y + 23, 34, 34, 10, 0xFF111F31);
         Ui.roundedRect(ctx, x + 14, y + 23, 34, 3, 2, 0xFF000000 | accent);
         ctx.drawBorder(x + 14, y + 23, 34, 34, 0x885B7894);
         ctx.drawText(tr, "R", x + 27, y + 35, 0xFFFFFFFF, true);
         ctx.drawText(tr, "RPM OPS", x + 58, y + 29, 0xFFF2F6FC, true);
         ctx.drawText(tr, "DISPATCH  /  LIVE MONITOR", x + 58, y + 43, 0xFF91A6BD, false);
-        // Island sits flush to the upper bezel, like a small iPad status cutout.
-        Ui.roundedRect(ctx, x + W / 2 - 50, y + 1, 100, 15, 8, 0xFF03060B);
-        ctx.drawBorder(x + W / 2 - 42, y + 2, 84, 13, 0x335B7894);
-        Ui.roundedRect(ctx, x + W - 47, y + 17, 38, 36, 11, 0xFF16263A);
-        ctx.drawBorder(x + W - 47, y + 17, 38, 36, 0xAA000000 | accent);
-        ctx.drawText(tr, "⚙", x + W - 37, y + 29, 0xFFE5F2FF, true);
+        // Dynamic Island doubles as a compact live-status display.
+        int islandX = x + W / 2 - 61;
+        Ui.roundedRect(ctx, islandX, y + 1, 122, 19, 10, 0xFF03060B);
+        boolean hasActivity = calls > 0 || ads > 0;
+        int dotColor = cfg.dnd ? 0xFF8A9AAA : calls > 0 ? 0xFFFF777F : ads > 0 ? 0xFFFFC56D : 0xFF69DDB4;
+        int blink = (int)(Math.sin(time / 260.0) * 22 + 232);
+        Ui.roundedRect(ctx, islandX + 9, y + 7, 6, 6, 3, (blink << 24) | (dotColor & 0xFFFFFF));
+        String islandText = cfg.dnd ? "FOCUS  /  DND" :
+                calls > 0 ? "CALLS  " + calls : ads > 0 ? "MEDIA  " + ads : "LIVE  /  READY";
+        String islandLabel = tr.trimToWidth(islandText, 95);
+        ctx.drawText(tr, islandLabel, islandX + 20, y + 7, 0xFFB8C8D8, true);
+        boolean gearHover = mx >= x + W - 47 && mx <= x + W - 9 && my >= y + 17 && my <= y + 51;
+        Ui.roundedRect(ctx, x + W - 47, y + 17, 38, 36, 11,
+                gearHover ? 0xFF293C53 : 0xFF16263A);
+        if (gearHover) Ui.roundedRect(ctx, x + W - 46, y + 18, 36, 34, 10, 0x2279AFFF);
+        ctx.drawBorder(x + W - 47, y + 17, 38, 36, gearHover ? 0x5579AFFF : 0x226B86A6);
+        ctx.drawText(tr, "⚙", x + W - 37, y + 29, gearHover ? 0xFFFFFFFF : 0xFFDCE8F5, true);
         ctx.fill(x + 14, y + 65, x + W - 14, y + 66, 0x554D6C82);
         ctx.drawText(tr, "✚  ВЫЗОВЫ", x + 18, y + 76, 0xFFB4C7D7, false);
         ctx.drawText(tr, String.valueOf(calls), x + 108, y + 76, calls > 0 ? 0xFF64E0B4 : 0xFF91A2B1, true);
@@ -139,5 +149,5 @@ public final class HudLayer {
         ctx.fill(x + 16, y + 100, x + 23, y + 107, 0xFF1F705B);
         ctx.fill(x + 18, y + 102, x + 21, y + 105, 0xFF75E6B9);
         ctx.drawText(tr, tr.trimToWidth(status, W - 52), x + 30, y + 100, 0xFF9DB3C5, false);
-        if (dragging) ctx.drawBorder(x - 2, y - 2, W + 4, H + 4, 0xFF68DFFF);
+        if (dragging) ctx.drawBorder(x - 1, y - 1, W + 2, H + 2, 0x5568DFFF);
     }}
