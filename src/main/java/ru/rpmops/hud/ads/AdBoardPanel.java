@@ -75,11 +75,13 @@ public final class AdBoardPanel {
 
     public static void register() {
         ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
-            if (silentScanRequested && screen instanceof HandledScreen<?> pendingMenu) {
-                boolean board = isBoard(screen);
+            if (silentScanRequested && screen instanceof HandledScreen<?> pendingMenu && isBoard(screen)) {
+                // Only close the exact menu opened by our poll. Never close an unrelated
+                // inventory/container if the server or player opens one during the scan.
                 ScreenEvents.afterTick(screen).register(s -> {
-                    if (silentScanRequested && client.currentScreen == s && client.player != null) {
-                        if (board) refresh(client, pendingMenu);
+                    if (silentScanRequested && client.currentScreen == s && client.player != null
+                            && client.player.currentScreenHandler == pendingMenu.getScreenHandler()) {
+                        refresh(client, pendingMenu);
                         silentScanRequested = false;
                         client.player.closeHandledScreen();
                     }
