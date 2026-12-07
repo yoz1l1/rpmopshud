@@ -37,7 +37,7 @@ public final class HudConfig {
     public int hudX = 8;
     public int hudY = 50;
     public int cardWidth = 210;
-    public int opacity = 85;
+    public int opacity = 85;\n    // Положение компактного устройства в чате; -1 означает автоматическое размещение.\n    public int deviceX = -1;\n    public int deviceY = -1;
     public String colorOk = "#3FB950";
     public String colorWarn = "#E3B341";
     public String colorDanger = "#F85149";
@@ -228,7 +228,7 @@ public final class HudConfig {
     private void sanitize() {
         maxCards = Math.max(1, Math.min(6, maxCards));
         callLifetimeSec = Math.max(30, Math.min(1800, callLifetimeSec));
-        opacity = Math.max(20, Math.min(100, opacity));
+        opacity = Math.max(20, Math.min(100, opacity));\n        deviceX = Math.max(-1, Math.min(10000, deviceX));\n        deviceY = Math.max(-1, Math.min(10000, deviceY));
         cardWidth = Math.max(150, Math.min(320, cardWidth));
         soundVolume = Math.max(0f, Math.min(1f, soundVolume));
         adEditChatDelayTicks = Math.max(1, Math.min(60, adEditChatDelayTicks));
