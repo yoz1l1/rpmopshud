@@ -23,9 +23,10 @@ public final class MainMenuScreen extends Screen {
     private String profileNotice = "";
     private long profileNoticeAt;
     private final List<Ui.Btn> buttons = new ArrayList<>();
-    private final List<String> tabs = List.of("Обзор", "Внешний вид", "Профили", "Помощь");
+    private final List<String> tabs = List.of("Обзор", "Внешний вид", "Профили", "Руководство");
 
-    public MainMenuScreen() { super(Text.literal("RPM Ops HUD")); }
+    public MainMenuScreen() { this("Обзор"); }
+    public MainMenuScreen(String startPage) { super(Text.literal("RPM Ops HUD")); this.page = startPage == null ? "Обзор" : startPage; }
     @Override public boolean shouldPause() { return false; }
 
     @Override protected void init() {
@@ -64,10 +65,10 @@ public final class MainMenuScreen extends Screen {
         } else if (page.equals("Профили")) {
             // Profile carousel is rendered independently.
         } else {
-            button(x, y, w, "01   Вызовы из чата превращаются в карточки на 5 минут", 0xFF24364A, () -> {}); y += 48;
+            button(x, y, w, "01   Вызовы из чата превращаются в карточки с таймером", 0xFF24364A, () -> {}); y += 48;
             button(x, y, w, "02   Принятие работает через штатное меню /calls", 0xFF24364A, () -> {}); y += 48;
-            button(x, y, w, "03   Очередь СМИ читается из меню /ad edit", 0xFF24364A, () -> {}); y += 48;
-            button(x, y, w, "F8   Открыть эту панель · клавиши меняются в Управлении", 0xFF24364A, () -> {});
+            button(x, y, w, "03   Очередь СМИ читается из открытого меню /ad edit", 0xFF24364A, () -> {}); y += 48;
+            button(x, y, w, "F8   Открыть планшет · звук вызова: опыт (experience orb pickup)", 0xFF24364A, () -> {});
         }
     }
 
