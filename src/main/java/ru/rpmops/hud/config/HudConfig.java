@@ -38,6 +38,10 @@ public final class HudConfig {
     public int hudY = 50;
     public int cardWidth = 210;
     public int opacity = 85;
+    public String accentColor = "#79A8FF";
+    public float accentHue = 0.61f;
+    public float accentSaturation = 0.52f;
+    public float accentBrightness = 1.0f;
     // Положение компактного устройства в чате; -1 означает автоматическое размещение.
     public int deviceX = -1;
     public int deviceY = -1;
@@ -311,6 +315,12 @@ public final class HudConfig {
         if (callsMenuTitle == null || callsMenuTitle.isBlank()) callsMenuTitle = "Вызовы";
         if (adMenuTitle == null || adMenuTitle.isBlank()) adMenuTitle = "Доска объявлений";
         if (callSound == null || callSound.isBlank()) callSound = "minecraft:entity.experience_orb.pickup";
+        accentHue = clamp01(accentHue, 0.61f);
+        accentSaturation = clamp01(accentSaturation, 0.52f);
+        accentBrightness = clamp01(accentBrightness, 1.0f);
+        if (accentColor == null || !accentColor.matches("#[0-9a-fA-F]{6}")) {
+            accentColor = String.format("#%06X", java.awt.Color.HSBtoRGB(accentHue, accentSaturation, accentBrightness) & 0xFFFFFF);
+        }
         if (colorOk == null) colorOk = "#3FB950";
         if (colorWarn == null) colorWarn = "#E3B341";
         if (colorDanger == null) colorDanger = "#F85149";
@@ -322,6 +332,11 @@ public final class HudConfig {
         if (!found) activeProfile = profiles.get(0).name;
         callRe = compile(callPattern, DEFAULT_CALL_PATTERN);
         acceptedRe = compile(acceptedPattern, DEFAULT_ACCEPTED_PATTERN);
+    }
+
+    private static float clamp01(float value, float fallback) {
+        if (Float.isNaN(value) || Float.isInfinite(value)) return fallback;
+        return Math.max(0f, Math.min(1f, value));
     }
 
     private static Pattern compile(String pattern, String fallback) {
