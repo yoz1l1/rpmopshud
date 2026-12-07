@@ -26,6 +26,7 @@ public final class AdComposerScreen extends Screen {
             0x000000, 0x0000AA, 0x00AA00, 0x00AAAA, 0xAA0000, 0xAA00AA, 0xFFAA00, 0xAAAAAA,
             0x555555, 0x5555FF, 0x55FF55, 0x55FFFF, 0xFF5555, 0xFF55FF, 0xFFFF55, 0xFFFFFF};
 
+    private final Screen parent;
     private final ScreenHandler handler;
     private final AdEntry entry;
     private final HudConfig.AdSettings cfg;
@@ -57,6 +58,7 @@ public final class AdComposerScreen extends Screen {
 
     public AdComposerScreen(HandledScreen<?> board, AdEntry entry) {
         super(Text.literal("Конструктор объявления"));
+        this.parent = board;
         this.handler = board.getScreenHandler();
         this.entry = entry;
         this.cfg = RpmOpsHudClient.config.ads;
@@ -221,12 +223,18 @@ public final class AdComposerScreen extends Screen {
         client.setScreen(null);
     }
 
-    /** Закрываем и серверное окно, иначе клиент и сервер расходятся по состоянию меню. */
+    /**
+     * Cancel only the local editor and return to the still-open server board.
+     * Closing the handled screen here would discard the user's place in /ad edit.
+     */
     @Override
     public void close() {
         if (client == null) return;
-        if (client.player != null) client.player.closeHandledScreen();
-        client.setScreen(null);
+        if (client.player != null && client.player.currentScreenHandler == handler) {
+            client.setScreen(parent);
+        } else {
+            client.setScreen(null);
+        }
     }
 
     @Override
