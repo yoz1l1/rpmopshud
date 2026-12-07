@@ -7,6 +7,7 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.ChatScreen;
+import net.minecraft.util.math.RotationAxis;
 import org.lwjgl.glfw.GLFW;
 import ru.rpmops.hud.RpmOpsHudClient;
 import ru.rpmops.hud.ads.AdBoardPanel;
@@ -138,7 +139,7 @@ public final class HudLayer {
         Ui.roundedRect(ctx, x - 3, y - 3, W + 6, H + 6, 21, 0x22000000);
         Ui.roundedRect(ctx, x, y, W, H, 20, body);
         Ui.roundedRect(ctx, x + 2, y + 2, W - 4, H - 4, 18, (bodyAlpha << 24) | 0x111D2B);
-        ctx.drawBorder(x + 12, y + 1, W - 24, H - 2, 0x2275859A);
+        // No panel outline: the tablet stays clean while the player drags it.
         Ui.roundedRect(ctx, x + 14, y + 23, 34, 34, 10, 0xFF111F31);
         Ui.roundedRect(ctx, x + 14, y + 23, 34, 3, 2, 0xFF000000 | accent);
         ctx.drawBorder(x + 14, y + 23, 34, 34, 0x885B7894);
@@ -174,12 +175,19 @@ public final class HudLayer {
         ctx.getMatrices().translate(-(gearX + 16), -(gearY + 15), 0);
         Ui.roundedRect(ctx, gearX, gearY, 32, 30, 10,
                 blend(0xFF16263A, 0xFF304966, gearHoverProgress));
-        // A clean typographic settings glyph, centered inside a quiet glass button.
-        String gearGlyph = "⚙";
-        int glyphColor = blend(0xFFDCE8F5, 0xFFFFFFFF, gearHoverProgress);
-        int glyphWidth = tr.getWidth(gearGlyph);
-        ctx.drawText(tr, gearGlyph, gearX + (32 - glyphWidth) / 2,
-                gearY + 7, glyphColor, false);
+        // Crisp custom cog: eight evenly spaced teeth and a recessed center.
+        int cog = blend(0xFFDCE8F5, 0xFFFFFFFF, gearHoverProgress);
+        int cx = gearX + 16, cy = gearY + 15;
+        Ui.roundedRect(ctx, cx - 8, cy - 8, 16, 16, 8, cog);
+        for (int i = 0; i < 8; i++) {
+            ctx.getMatrices().push();
+            ctx.getMatrices().translate(cx, cy, 0);
+            ctx.getMatrices().multiply(RotationAxis.POSITIVE_Z.rotationDegrees(i * 45.0f));
+            Ui.roundedRect(ctx, -2, -14, 4, 7, 2, cog);
+            ctx.getMatrices().pop();
+        }
+        Ui.roundedRect(ctx, cx - 5, cy - 5, 10, 10, 5, 0xFF1A2A3D);
+        Ui.roundedRect(ctx, cx - 2, cy - 2, 4, 4, 2, 0xFF8EDBFF);
         ctx.getMatrices().pop();
         ctx.fill(x + 14, y + 65, x + W - 14, y + 66, 0x554D6C82);
         if (mediaProfile) {
@@ -188,7 +196,7 @@ public final class HudLayer {
                     ads > 0 ? 0xFFFFCB73 : 0xFF91A2B1, true);
         } else {
             String callsLabel = cpdProfile ? "CPD  /  ВЫЗОВЫ" : "HOSPITAL  /  ВЫЗОВЫ";
-            String factionGlyph = hospitalProfile ? "쮧 " : "";
+            String factionGlyph = hospitalProfile ? "쮧 " : cpdProfile ? "쮇 " : "";
             ctx.drawText(tr, factionGlyph + callsLabel, x + 18, y + 76, 0xFFB4C7D7, false);
             ctx.drawText(tr, String.valueOf(calls), x + W - 34, y + 76,
                     calls > 0 ? 0xFF64E0B4 : 0xFF91A2B1, true);
