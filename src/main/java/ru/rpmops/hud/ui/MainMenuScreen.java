@@ -54,7 +54,10 @@ public final class MainMenuScreen extends Screen {
         int x = px + 34, y = py + 148, w = pw - 68;
         if (page.equals("Обзор")) {
             add(x, y, w, "НЕ БЕСПОКОИТЬ     " + (RpmOpsHudClient.config.dnd ? "ВКЛЮЧЕНО" : "ВЫКЛЮЧЕНО"),
-                    RpmOpsHudClient.config.dnd ? 0xFF1E594D : 0xFF202D40, RpmOpsHudClient::toggleDnd); y += 52;
+                    RpmOpsHudClient.config.dnd ? 0xFF1E594D : 0xFF202D40, () -> {
+                        RpmOpsHudClient.toggleDnd();
+                        rebuildButtons();
+                    }); y += 52;
             add(x, y, w, "ОТКРЫТЬ ЦЕНТР ВЫЗОВОВ", 0xFF202D40, () -> setPage("Вызовы")); y += 52;
             add(x, y, w, "РАБОЧИЙ ПРОФИЛЬ: " + RpmOpsHudClient.config.activeProfile.toUpperCase(Locale.ROOT),
                     0xFF202D40, () -> setPage("Профили"));
@@ -117,7 +120,7 @@ public final class MainMenuScreen extends Screen {
         int glassAlpha = 105 + RpmOpsHudClient.config.opacity * 150 / 100;
         Ui.roundedRect(ctx, px, py, pw, ph, 22, (glassAlpha << 24) | 0x0A101B);
         Ui.roundedRect(ctx, px + 2, py + 2, pw - 4, ph - 4, 20, (glassAlpha << 24) | 0x121C2A);
-        ctx.drawBorder(px + 12, py + 1, pw - 24, ph - 2, 0x6675859A);
+        ctx.drawBorder(px + 14, py + 1, pw - 28, ph - 2, 0x2275859A);
         Ui.roundedRect(ctx, px + 18, py + 18, pw - 36, 56, 14, 0xAA080D15);
         ctx.fill(px + 28, py + 2, px + pw - 28, py + 4, tint(a, 210));
         // A wide Dynamic Island tucked against the upper glass bezel.
@@ -137,12 +140,12 @@ public final class MainMenuScreen extends Screen {
             boolean selected = page.equals(tab);
             boolean hover = mx >= tx && mx <= tx + tw && my >= ty && my <= ty + 34;
             Ui.roundedRect(ctx, tx, ty, tw, 34, 9, selected ? tint(a, 65) : hover ? 0xFF2A384A : 0xFF182433);
-            if (selected) Ui.roundedRect(ctx, tx + 8, ty + 30, tw - 16, 4, 2, tint(a, 255));
+            if (selected) Ui.roundedRect(ctx, tx + 10, ty + 30, tw - 20, 3, 2, tint(a, 230));
             ctx.drawText(textRenderer, tab, tx + 11, ty + 12, selected ? 0xFFFFFFFF : 0xFF9EADBF, false);
             tx += tw + 7;
         }
 
-        ctx.fill(px + 28, py + 135, px + pw - 28, py + 136, 0x334E647D);
+        ctx.fill(px + 28, py + 135, px + pw - 28, py + 136, 0x224E647D);
         ctx.drawText(textRenderer, page.toUpperCase(Locale.ROOT), px + 34, py + 151, tint(a, 255), true);
         if (page.equals("Персонализация")) renderPersonalization(ctx, mx, my);
         else if (page.equals("Профили")) renderProfiles(ctx, mx, my);
@@ -413,7 +416,11 @@ public final class MainMenuScreen extends Screen {
                 draggingWidth = true; setWidth(mx); return true;
             }
         }
-        for (Ui.Btn b : buttons) if (b.contains(mx, my)) { b.action.run(); return true; }
+        for (Ui.Btn b : buttons) if (b.contains(mx, my)) {
+            b.action.run();
+            if (page.equals("Обзор")) rebuildButtons();
+            return true;
+        }
         if (mx >= px && mx <= px + pw && my >= py && my <= py + 76) {
             draggingPanel = true; dragX = mx - px; dragY = my - py; return true;
         }
