@@ -20,7 +20,7 @@ public final class MainMenuScreen extends Screen {
     private long openedAt, profileAnimAt, profileNoticeAt, pageChangedAt;
     private double profilePosition, profileFrom, profileTo;
     private String profileNotice = "";
-    private int guideScroll;
+    private double guideScroll, guideScrollTarget;
     private final List<Ui.Btn> buttons = new ArrayList<>();
     private int paletteX, paletteY, paletteW, paletteH;
     private int opacityX, opacityY, opacityW;
@@ -370,9 +370,12 @@ public final class MainMenuScreen extends Screen {
         };
         int contentHeight = lines.length * 13;
         int maxScroll = Math.max(0, contentHeight - (h - 28));
-        guideScroll = Math.max(0, Math.min(maxScroll, guideScroll));
+        guideScrollTarget = Math.max(0, Math.min(maxScroll, guideScrollTarget));
+        guideScroll += (guideScrollTarget - guideScroll) * 0.24;
+        if (Math.abs(guideScrollTarget - guideScroll) < 0.2) guideScroll = guideScrollTarget;
+        int scrollOffset = (int)Math.round(guideScroll);
         ctx.enableScissor(x + 2, y + 2, x + w - 2, y + h - 2);
-        int lineY = y + 16 - guideScroll;
+        int lineY = y + 16 - scrollOffset;
         for (String line : lines) {
             if (lineY >= y + 8 && lineY <= y + h - 4) {
                 int color = line.isEmpty() ? 0xFF879BB0 :
@@ -385,7 +388,7 @@ public final class MainMenuScreen extends Screen {
         if (maxScroll > 0) {
             int trackX = x + w - 9, trackY = y + 9, trackH = h - 18;
             int thumbH = Math.max(24, trackH * (h - 28) / contentHeight);
-            int thumbY = trackY + (trackH - thumbH) * guideScroll / maxScroll;
+            int thumbY = trackY + (int)((trackH - thumbH) * guideScroll / Math.max(1, maxScroll));
             ctx.fill(trackX, trackY, trackX + 2, trackY + trackH, 0x443F5269);
             Ui.roundedRect(ctx, trackX - 1, thumbY, 4, thumbH, 2, 0xAA8FA8C2);
         }
@@ -423,7 +426,7 @@ public final class MainMenuScreen extends Screen {
         if ("Руководство".equals(page)) {
             int gx = px + 34, gy = py + 174, gw = pw - 68, gh = ph - 224;
             if (mx >= gx && mx <= gx + gw && my >= gy && my <= gy + gh) {
-                guideScroll = Math.max(0, Math.min(120, guideScroll - (int)(verticalAmount * 28)));
+                guideScrollTarget = Math.max(0, Math.min(120, guideScrollTarget - verticalAmount * 34));
                 return true;
             }
         }
