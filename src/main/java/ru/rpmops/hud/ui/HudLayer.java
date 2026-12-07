@@ -143,7 +143,13 @@ public final class HudLayer {
         Ui.roundedRect(ctx, x + 14, y + 23, 34, 34, 10, 0xFF111F31);
         Ui.roundedRect(ctx, x + 14, y + 23, 34, 3, 2, 0xFF000000 | accent);
         ctx.drawBorder(x + 14, y + 23, 34, 34, 0x885B7894);
-        ctx.drawText(tr, "R", x + 27, y + 35, 0xFFFFFFFF, true);
+        // Compact tablet glyph replaces the temporary "R" monogram.
+        Ui.roundedRect(ctx, x + 20, y + 28, 22, 23, 5, 0xFF0B1727);
+        ctx.drawBorder(x + 20, y + 28, 22, 23, 0xFF69C9FF);
+        Ui.roundedRect(ctx, x + 23, y + 31, 16, 15, 3, 0xFF193A5A);
+        Ui.roundedRect(ctx, x + 26, y + 33, 10, 1, 1, 0xFF8DDCFF);
+        Ui.roundedRect(ctx, x + 27, y + 48, 8, 1, 1, 0xFF8DDCFF);
+        Ui.roundedRect(ctx, x + 37, y + 26, 6, 6, 3, 0xFF55D8FF);
         ctx.drawText(tr, "RPM OPS", x + 58, y + 29, 0xFFF2F6FC, true);
         ctx.drawText(tr, "DISPATCH  /  LIVE MONITOR", x + 58, y + 43, 0xFF91A6BD, false);
         // Dynamic Island doubles as a compact live-status display.
