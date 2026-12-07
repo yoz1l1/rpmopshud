@@ -80,7 +80,7 @@ public final class HudLayer {
         if (mx < x || mx > x + W || my < y || my > y + H) return false;
         // Only the dedicated gear hitbox opens the tablet. All other panel clicks
         // are inert; the narrow top bezel remains a drag handle.
-        boolean gear = mx >= x + W - 47 && mx <= x + W - 9 && my >= y + 17 && my <= y + 51;
+        boolean gear = mx >= x + W - 43 && mx <= x + W - 11 && my >= y + 19 && my <= y + 49;
         if (gear) {
             mc.setScreen(new MainMenuScreen("Персонализация"));
             return true;
