@@ -368,7 +368,18 @@ public final class MainMenuScreen extends Screen {
             "Расстояние до вызывающего и точное серверное время не показываются, если",
             "сервер не передаёт эти данные клиенту. Таймер карточки локальный."
         };
-        int contentHeight = lines.length * 13;
+        List<String> wrappedLines = new ArrayList<>();
+        for (String line : lines) {
+            if (line.isEmpty()) { wrappedLines.add(""); continue; }
+            String remaining = line;
+            while (!remaining.isEmpty()) {
+                String part = textRenderer.trimToWidth(remaining, w - 42);
+                if (part.isEmpty()) break;
+                wrappedLines.add(part);
+                remaining = remaining.substring(part.length()).stripLeading();
+            }
+        }
+        int contentHeight = wrappedLines.size() * 13;
         int maxScroll = Math.max(0, contentHeight - (h - 28));
         guideScrollTarget = Math.max(0, Math.min(maxScroll, guideScrollTarget));
         guideScroll += (guideScrollTarget - guideScroll) * 0.24;
@@ -376,11 +387,11 @@ public final class MainMenuScreen extends Screen {
         int scrollOffset = (int)Math.round(guideScroll);
         ctx.enableScissor(x + 2, y + 2, x + w - 2, y + h - 2);
         int lineY = y + 16 - scrollOffset;
-        for (String line : lines) {
+        for (String line : wrappedLines) {
             if (lineY >= y + 8 && lineY <= y + h - 4) {
                 int color = line.isEmpty() ? 0xFF879BB0 :
                         (line.equals(line.toUpperCase(Locale.ROOT)) && line.length() > 2 ? accent() : 0xFFD1DCE8);
-                ctx.drawText(textRenderer, textRenderer.trimToWidth(line, w - 42), x + 16, lineY, color, false);
+                ctx.drawText(textRenderer, line, x + 16, lineY, color, false);
             }
             lineY += 13;
         }
@@ -426,7 +437,7 @@ public final class MainMenuScreen extends Screen {
         if ("Руководство".equals(page)) {
             int gx = px + 34, gy = py + 174, gw = pw - 68, gh = ph - 224;
             if (mx >= gx && mx <= gx + gw && my >= gy && my <= gy + gh) {
-                guideScrollTarget = Math.max(0, Math.min(120, guideScrollTarget - verticalAmount * 34));
+                guideScrollTarget = Math.max(0, Math.min(260, guideScrollTarget - verticalAmount * 34));
                 return true;
             }
         }
