@@ -16,7 +16,10 @@ public final class CardManager {
     public void add(String faction, String caller, String reason) {
         long now = System.currentTimeMillis();
         for (CallCard c : cards) {
-            if (c.caller.equalsIgnoreCase(caller) && c.reason.equalsIgnoreCase(reason) && now - c.createdMs < 5000) return;
+            if (c.faction.equalsIgnoreCase(faction)
+                    && c.caller.equalsIgnoreCase(caller)
+                    && c.reason.equalsIgnoreCase(reason)
+                    && now - c.createdMs < 5000) return;
         }
         HudConfig cfg = RpmOpsHudClient.config;
         cards.add(new CallCard(nextId++, faction, caller, reason, now, cfg.callLifetimeSec * 1000L));
@@ -56,46 +59,42 @@ public final class CardManager {
         }
     }
 
-    /** Пришло сообщение «Сотрудник X принял вызов». */
+    /** Обрабатывает серверное сообщение «Сотрудник X принял вызов». */
     public void onAccepted(String faction, String who) {
         long now = System.currentTimeMillis();
-        HudConfig cfg = RpmOpsHudClient.config;
 
-        CallCard mine = null;
+        // Если перед этим мы сами нажали «Принять», подтверждение относится к нашей операции.
+        // Серверное сообщение не содержит ID вызова, поэтому сопоставляем только при одном
+        // ожидающем действии и не пытаемся угадать по имени сотрудника.
+        CallCard pending = null;
+        int pendingCount = 0;
         for (CallCard c : cards) {
-            if (c.state == State.ACCEPTING && c.clickedAtMs > 0) {
-                mine = c;
-                break;
+            if (c.state == State.ACCEPTING && c.clickedAtMs > 0
+                    && c.faction.equalsIgnoreCase(faction)) {
+                pending = c;
+                pendingCount++;
             }
         }
-        if (mine != null) {
-            if (cfg.myRpName.isBlank()) {
-                cfg.myRpName = who;
-                cfg.save();
-            }
-            if (who.equalsIgnoreCase(cfg.myRpName)) {
-                mine.setState(State.ACCEPTED_BY_ME, now);
-            } else {
-                mine.by = who;
-                mine.setState(State.TAKEN, now);
-            }
-            mine.note = "";
+        if (pendingCount == 1) {
+            pending.by = who;
+            pending.setState(State.ACCEPTED_BY_ME, now);
+            pending.note = "";
             return;
         }
 
-        List<CallCard> same = new ArrayList<>();
+        // Для чужого принятия сообщение не указывает, какой именно вызов закрыт.
+        // Убираем карточку только если в этой фракции остался ровно один кандидат.
+        List<CallCard> sameFaction = new ArrayList<>();
         for (CallCard c : cards) {
-            if (c.state == State.ACTIVE && c.faction.equalsIgnoreCase(faction)) same.add(c);
+            if (c.state == State.ACTIVE && c.faction.equalsIgnoreCase(faction)) {
+                sameFaction.add(c);
+            }
         }
-        // Из сообщения не видно, чей именно вызов приняли. Закрываем карточку только когда она единственная.
-        if (same.size() != 1) return;
-        CallCard only = same.get(0);
-        if (who.equalsIgnoreCase(cfg.myRpName)) {
-            only.setState(State.ACCEPTED_BY_ME, now);
-        } else {
-            only.by = who;
-            only.setState(State.TAKEN, now);
-        }
+        if (sameFaction.size() != 1) return;
+
+        CallCard only = sameFaction.get(0);
+        only.by = who;
+        only.setState(State.TAKEN, now);
     }
 
     public List<CallCard> visible() {
