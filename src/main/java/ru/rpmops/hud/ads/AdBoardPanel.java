@@ -39,9 +39,39 @@ public final class AdBoardPanel {
     private static int confirmAct = -1;
     private static long confirmUntil;
     private static int refreshTickCounter;
+    private static boolean silentScanRequested;
+    private static long silentScanStartedAt;
+    private static long lastSilentScanAt;
+    private static final long SILENT_SCAN_INTERVAL_MS = 30_000L;
 
-    /** Последнее количество объявлений, считанное из открытого меню /ad edit. */
+    /** Последнее количество объявлений, считанное из серверной очереди. */
     public static int cachedCount() { return entries.size(); }
+
+    /**
+     * Quietly requests /ad edit while the media profile is active. The server only
+     * exposes the queue through this menu; it is read and closed before rendering.
+     */
+    public static void tick(MinecraftClient mc) {
+        if (mc.player == null || mc.getNetworkHandler() == null) {
+            silentScanRequested = false;
+            return;
+        }
+        long now = System.currentTimeMillis();
+        if (silentScanRequested) {
+            if (now - silentScanStartedAt > 8_000L) silentScanRequested = false;
+            return;
+        }
+        String profile = RpmOpsHudClient.config.activeProfile == null ? ""
+                : RpmOpsHudClient.config.activeProfile.toLowerCase(java.util.Locale.ROOT);
+        if (!profile.contains("сми") && !profile.contains("радио")) return;
+        if (mc.currentScreen != null || mc.player.currentScreenHandler != mc.player.playerScreenHandler) return;
+        if (now - lastSilentScanAt < SILENT_SCAN_INTERVAL_MS) return;
+
+        lastSilentScanAt = now;
+        silentScanStartedAt = now;
+        silentScanRequested = true;
+        mc.getNetworkHandler().sendChatCommand("ad edit");
+    }
 
     public static void register() {
         ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
@@ -49,6 +79,18 @@ public final class AdBoardPanel {
             HandledScreen<?> hs = (HandledScreen<?>) screen;
             entries = new ArrayList<>();
             hits.clear();
+            if (silentScanRequested) {
+                // Server contents arrive in the inventory packets after the open-screen packet.
+                // Read them at end-of-tick and close before the next render pass.
+                ScreenEvents.afterTick(screen).register(s -> {
+                    if (silentScanRequested && client.currentScreen == s && client.player != null) {
+                        refresh(client, hs);
+                        silentScanRequested = false;
+                        client.player.closeHandledScreen();
+                    }
+                });
+                return;
+            }
             refresh(client, hs);
             // The same handled screen can be reopened after cancelling the composer.
             // Avoid stacking duplicate render/click/tick listeners on that instance.
