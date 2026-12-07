@@ -34,6 +34,9 @@ public final class AdBoardPanel {
     private static int confirmAct = -1;
     private static long confirmUntil;
 
+    /** Последнее количество объявлений, считанное из открытого меню /ad edit. */
+    public static int cachedCount() { return entries.size(); }
+
     public static void register() {
         ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
             if (!isBoard(screen)) return;
