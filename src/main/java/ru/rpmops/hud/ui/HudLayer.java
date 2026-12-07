@@ -85,7 +85,10 @@ public final class HudLayer {
             mc.setScreen(new MainMenuScreen("Персонализация"));
             return true;
         }
-        boolean titleBar = my >= y + 15 && my <= y + 51 && mx < x + W - 48;
+        // Use the full upper header as a generous drag handle. The settings
+        // button remains excluded; the rest of the tablet stays click-through.
+        boolean titleBar = my >= y + 3 && my <= y + 62 &&
+                !(mx >= x + W - 47 && mx <= x + W - 9 && my >= y + 17 && my <= y + 51);
         if (!titleBar) return false;
         dragging = true; moved = false; gearClick = false;
         grabX = mx - x; grabY = my - y;
@@ -114,7 +117,18 @@ public final class HudLayer {
         }
         HudConfig cfg = RpmOpsHudClient.config;
         int x = deviceX(sw), y = deviceY(sh);
-        int calls = RpmOpsHudClient.CARDS.activeCount(), ads = AdBoardPanel.cachedCount();
+        String profile = cfg.activeProfile == null ? "" : cfg.activeProfile.toLowerCase(java.util.Locale.ROOT);
+        boolean mediaProfile = profile.contains("сми") || profile.contains("радио");
+        boolean cpdProfile = profile.contains("цпд") || profile.contains("полиц");
+        boolean hospitalProfile = profile.contains("больниц") || profile.contains("мед");
+        boolean callProfile = !mediaProfile;
+        int calls = callProfile ? (int)RpmOpsHudClient.CARDS.visible().stream()
+                .filter(card -> {
+                    String faction = card.faction == null ? "" : card.faction.toLowerCase(java.util.Locale.ROOT);
+                    return cpdProfile ? (faction.contains("цпд") || faction.contains("полиц")) :
+                            hospitalProfile ? (faction.contains("больниц") || faction.contains("мед")) : true;
+                }).count() : 0;
+        int ads = mediaProfile ? AdBoardPanel.cachedCount() : 0;
         TextRenderer tr = mc.textRenderer;
         long time = System.currentTimeMillis();
         int accent = HudConfig.rgb(cfg.accentColor, 0x79A8FF);
@@ -139,32 +153,47 @@ public final class HudLayer {
         int dotColor = cfg.dnd ? 0xFF8A9AAA : calls > 0 ? 0xFFFF777F : ads > 0 ? 0xFFFFC56D : 0xFF69DDB4;
         int blink = (int)(Math.sin(time / 260.0) * 22 + 232);
         Ui.roundedRect(ctx, islandX + 9, y + 7, 6, 6, 3, (blink << 24) | (dotColor & 0xFFFFFF));
+        String factionLabel = mediaProfile ? "MEDIA" : cpdProfile ? "CPD" : hospitalProfile ? "HOSPITAL" : "RPM OPS";
         String islandText = cfg.dnd ? "FOCUS  /  DND" :
-                calls > 0 ? "CALLS  " + calls : ads > 0 ? "MEDIA  " + ads : "LIVE  /  READY";
-        String islandLabel = tr.trimToWidth(islandText, 95);
+                calls > 0 ? factionLabel + "  /  " + calls + " ACTIVE" :
+                ads > 0 ? "MEDIA  /  " + ads + " ACTIVE" : factionLabel + "  /  READY";
+        String islandLabel = tr.trimToWidth(islandText, 112);
         ctx.drawText(tr, islandLabel, islandX + 20, y + 7, 0xFFB8C8D8, true);
-        boolean gearHover = mx >= x + W - 47 && mx <= x + W - 9 && my >= y + 17 && my <= y + 51;
+        boolean gearHover = mx >= x + W - 43 && mx <= x + W - 11 && my >= y + 19 && my <= y + 49;
         gearHoverProgress += ((gearHover ? 1f : 0f) - gearHoverProgress) * 0.22f;
         float gearScale = 1f + gearHoverProgress * 0.055f;
-        int gearX = x + W - 47, gearY = y + 17;
+        int gearX = x + W - 43, gearY = y + 19;
         ctx.getMatrices().push();
         ctx.getMatrices().translate(gearX + 19, gearY + 18, 0);
         ctx.getMatrices().scale(gearScale, gearScale, 1f);
         ctx.getMatrices().translate(-(gearX + 19), -(gearY + 18), 0);
-        Ui.roundedRect(ctx, gearX, gearY, 38, 36, 11,
+        Ui.roundedRect(ctx, gearX, gearY, 32, 30, 10,
                 blend(0xFF16263A, 0xFF304966, gearHoverProgress));
-        Ui.roundedRect(ctx, gearX + 1, gearY + 1, 36, 34, 10,
-                (int)(gearHoverProgress * 24) << 24 | 0x79AFFF);
-        ctx.drawBorder(gearX, gearY, 38, 36,
-                blend(0x226B86A6, 0x6679AFFF, gearHoverProgress));
-        ctx.drawText(tr, "⚙", gearX + 10, gearY + 12,
-                blend(0xFFDCE8F5, 0xFFFFFFFF, gearHoverProgress), true);
+        // Compact, centered gear glyph drawn from primitives (font-independent).
+        int cog = blend(0xFFDCE8F5, 0xFFFFFFFF, gearHoverProgress);
+        int cx = gearX + 16, cy = gearY + 15;
+        Ui.roundedRect(ctx, cx - 3, cy - 3, 6, 6, 3, cog);
+        Ui.roundedRect(ctx, cx - 1, cy - 7, 2, 4, 1, cog);
+        Ui.roundedRect(ctx, cx - 1, cy + 3, 2, 4, 1, cog);
+        Ui.roundedRect(ctx, cx - 7, cy - 1, 4, 2, 1, cog);
+        Ui.roundedRect(ctx, cx + 3, cy - 1, 4, 2, 1, cog);
+        Ui.roundedRect(ctx, cx - 6, cy - 6, 3, 3, 1, cog);
+        Ui.roundedRect(ctx, cx + 3, cy - 6, 3, 3, 1, cog);
+        Ui.roundedRect(ctx, cx - 6, cy + 3, 3, 3, 1, cog);
+        Ui.roundedRect(ctx, cx + 3, cy + 3, 3, 3, 1, cog);
+        Ui.roundedRect(ctx, cx - 2, cy - 2, 4, 4, 2, 0xFF172536);
         ctx.getMatrices().pop();
         ctx.fill(x + 14, y + 65, x + W - 14, y + 66, 0x554D6C82);
-        ctx.drawText(tr, "✚  ВЫЗОВЫ", x + 18, y + 76, 0xFFB4C7D7, false);
-        ctx.drawText(tr, String.valueOf(calls), x + 108, y + 76, calls > 0 ? 0xFF64E0B4 : 0xFF91A2B1, true);
-        ctx.drawText(tr, "▣  СМИ", x + 158, y + 76, 0xFFB4C7D7, false);
-        ctx.drawText(tr, ads > 0 ? String.valueOf(ads) : "—", x + 230, y + 76, ads > 0 ? 0xFFFFCB73 : 0xFF91A2B1, true);
+        if (mediaProfile) {
+            ctx.drawText(tr, "MEDIA  /  ОБЪЯВЛЕНИЯ", x + 18, y + 76, 0xFFB4C7D7, false);
+            ctx.drawText(tr, ads > 0 ? String.valueOf(ads) : "—", x + W - 34, y + 76,
+                    ads > 0 ? 0xFFFFCB73 : 0xFF91A2B1, true);
+        } else {
+            String callsLabel = cpdProfile ? "CPD  /  ВЫЗОВЫ" : "HOSPITAL  /  ВЫЗОВЫ";
+            ctx.drawText(tr, callsLabel, x + 18, y + 76, 0xFFB4C7D7, false);
+            ctx.drawText(tr, String.valueOf(calls), x + W - 34, y + 76,
+                    calls > 0 ? 0xFF64E0B4 : 0xFF91A2B1, true);
+        }
         String status = dragging && moved ? "ПЕРЕМЕЩЕНИЕ ПЛАНШЕТА" :
                 calls > 0 ? "Есть активные обращения" : ads > 0 ? "Очередь СМИ: последнее сканирование" : "Система готова к работе";
         ctx.fill(x + 16, y + 100, x + 23, y + 107, 0xFF1F705B);
