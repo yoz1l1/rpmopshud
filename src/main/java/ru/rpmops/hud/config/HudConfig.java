@@ -37,7 +37,10 @@ public final class HudConfig {
     public int hudX = 8;
     public int hudY = 50;
     public int cardWidth = 210;
-    public int opacity = 85;\n    // Положение компактного устройства в чате; -1 означает автоматическое размещение.\n    public int deviceX = -1;\n    public int deviceY = -1;
+    public int opacity = 85;
+    // Положение компактного устройства в чате; -1 означает автоматическое размещение.
+    public int deviceX = -1;
+    public int deviceY = -1;
     public String colorOk = "#3FB950";
     public String colorWarn = "#E3B341";
     public String colorDanger = "#F85149";
@@ -83,12 +86,52 @@ public final class HudConfig {
     public static final class Profile {
         public String name = "";
         public List<DockCommand> commands = new ArrayList<>();
+        public int maxCards = -1;
+        public int callLifetimeSec = -1;
+        public int cardWidth = -1;
+        public int opacity = -1;
+        public Boolean soundEnabled;
+        public Boolean hideChatDuplicates;
 
         public Profile() {}
 
         public Profile(String name, DockCommand... cmds) {
             this.name = name;
             this.commands = new ArrayList<>(Arrays.asList(cmds));
+            applyPresetDefaults();
+        }
+
+        public void applyPresetDefaults() {
+            String n = name == null ? "" : name.toLowerCase(Locale.ROOT);
+            if (n.contains("больниц")) {
+                if (maxCards < 1) maxCards = 3;
+                if (callLifetimeSec < 1) callLifetimeSec = 300;
+                if (cardWidth < 1) cardWidth = 210;
+                if (opacity < 1) opacity = 85;
+                if (soundEnabled == null) soundEnabled = true;
+                if (hideChatDuplicates == null) hideChatDuplicates = true;
+            } else if (n.contains("цпд") || n.contains("полиц")) {
+                if (maxCards < 1) maxCards = 4;
+                if (callLifetimeSec < 1) callLifetimeSec = 240;
+                if (cardWidth < 1) cardWidth = 220;
+                if (opacity < 1) opacity = 90;
+                if (soundEnabled == null) soundEnabled = true;
+                if (hideChatDuplicates == null) hideChatDuplicates = true;
+            } else if (n.contains("сми") || n.contains("радио")) {
+                if (maxCards < 1) maxCards = 2;
+                if (callLifetimeSec < 1) callLifetimeSec = 300;
+                if (cardWidth < 1) cardWidth = 240;
+                if (opacity < 1) opacity = 80;
+                if (soundEnabled == null) soundEnabled = true;
+                if (hideChatDuplicates == null) hideChatDuplicates = true;
+            } else {
+                if (maxCards < 1) maxCards = 3;
+                if (callLifetimeSec < 1) callLifetimeSec = 300;
+                if (cardWidth < 1) cardWidth = 210;
+                if (opacity < 1) opacity = 85;
+                if (soundEnabled == null) soundEnabled = true;
+                if (hideChatDuplicates == null) hideChatDuplicates = true;
+            }
         }
     }
 
@@ -195,6 +238,16 @@ public final class HudConfig {
 
     public int dangerColor() { return rgb(colorDanger, 0xF85149); }
 
+    public void storeActiveProfileSettings() {
+        Profile p = profile();
+        p.maxCards = maxCards;
+        p.callLifetimeSec = callLifetimeSec;
+        p.cardWidth = cardWidth;
+        p.opacity = opacity;
+        p.soundEnabled = soundEnabled;
+        p.hideChatDuplicates = hideChatDuplicates;
+    }
+
     // ---------------------------------------------------------------- загрузка / сохранение
 
     private static Path path() {
@@ -228,7 +281,9 @@ public final class HudConfig {
     private void sanitize() {
         maxCards = Math.max(1, Math.min(6, maxCards));
         callLifetimeSec = Math.max(30, Math.min(1800, callLifetimeSec));
-        opacity = Math.max(20, Math.min(100, opacity));\n        deviceX = Math.max(-1, Math.min(10000, deviceX));\n        deviceY = Math.max(-1, Math.min(10000, deviceY));
+        opacity = Math.max(20, Math.min(100, opacity));
+        deviceX = Math.max(-1, Math.min(10000, deviceX));
+        deviceY = Math.max(-1, Math.min(10000, deviceY));
         cardWidth = Math.max(150, Math.min(320, cardWidth));
         soundVolume = Math.max(0f, Math.min(1f, soundVolume));
         adEditChatDelayTicks = Math.max(1, Math.min(60, adEditChatDelayTicks));
@@ -237,6 +292,7 @@ public final class HudConfig {
         if (profiles.isEmpty()) profiles = defaultProfiles();
         for (Profile p : profiles) {
             if (p.name == null || p.name.isBlank()) p.name = "Профиль";
+            p.applyPresetDefaults();
             if (p.commands == null) p.commands = new ArrayList<>();
             p.commands.removeIf(cmd -> cmd == null || cmd.command == null || cmd.command.isBlank());
         }
