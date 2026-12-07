@@ -20,6 +20,7 @@ public final class MainMenuScreen extends Screen {
     private long openedAt, profileAnimAt, profileNoticeAt, pageChangedAt;
     private double profilePosition, profileFrom, profileTo;
     private String profileNotice = "";
+    private int guideScroll;
     private final List<Ui.Btn> buttons = new ArrayList<>();
     private int paletteX, paletteY, paletteW, paletteH;
     private int opacityX, opacityY, opacityW;
@@ -130,10 +131,19 @@ public final class MainMenuScreen extends Screen {
         ctx.drawBorder(px + 14, py + 1, pw - 28, ph - 2, 0x2275859A);
         Ui.roundedRect(ctx, px + 18, py + 18, pw - 36, 56, 14, 0xAA080D15);
         ctx.fill(px + 28, py + 2, px + pw - 28, py + 4, tint(a, 210));
-        // A wide Dynamic Island tucked against the upper glass bezel.
-        int islandW = 142;
-        Ui.roundedRect(ctx, px + (pw - islandW) / 2, py + 3, islandW, 22, 11, 0xFF030509);
-        ctx.drawBorder(px + (pw - islandW) / 2 + 8, py + 3, islandW - 16, 20, 0x443F5269);
+        // Dynamic Island reflects the current workspace and live queue state.
+        int islandW = 156;
+        int islandX = px + (pw - islandW) / 2;
+        Ui.roundedRect(ctx, islandX, py + 3, islandW, 22, 11, 0xFF030509);
+        int islandDot = RpmOpsHudClient.config.dnd ? 0xFF8A9AAA :
+                ("Вызовы".equals(page) ? 0xFF6FE0B6 : "Руководство".equals(page) ? 0xFF8FB7FF : 0xFFB8C8D8);
+        Ui.roundedRect(ctx, islandX + 10, py + 11, 6, 6, 3, islandDot);
+        String islandState = "Персонализация".equals(page) ? "APPEARANCE" :
+                "Профили".equals(page) ? "WORKSPACE" :
+                "Руководство".equals(page) ? "USER GUIDE" :
+                "Вызовы".equals(page) ? "DISPATCH" : RpmOpsHudClient.config.dnd ? "FOCUS MODE" : "LIVE STATUS";
+        islandState = textRenderer.trimToWidth(islandState, 116);
+        ctx.drawText(textRenderer, islandState, islandX + 22, py + 10, 0xFFB8C8D8, true);
         ctx.drawText(textRenderer, "RPM  /  OPS", px + 34, py + 31, 0xFFF3F7FC, true);
         ctx.drawText(textRenderer, "DISPATCH TABLET     •     FABRIC 1.20.4",
                 px + 34, py + 49, 0xFF8297AE, false);
@@ -358,14 +368,28 @@ public final class MainMenuScreen extends Screen {
             "Расстояние до вызывающего и точное серверное время не показываются, если",
             "сервер не передаёт эти данные клиенту. Таймер карточки локальный."
         };
-        int lineY = y + 16;
+        int contentHeight = lines.length * 13;
+        int maxScroll = Math.max(0, contentHeight - (h - 28));
+        guideScroll = Math.max(0, Math.min(maxScroll, guideScroll));
+        ctx.enableScissor(x + 2, y + 2, x + w - 2, y + h - 2);
+        int lineY = y + 16 - guideScroll;
         for (String line : lines) {
-            int color = line.isEmpty() ? 0xFF879BB0 :
-                    (line.equals(line.toUpperCase(Locale.ROOT)) && line.length() > 2 ? accent() : 0xFFD1DCE8);
-            ctx.drawText(textRenderer, textRenderer.trimToWidth(line, w - 28), x + 16, lineY, color, false);
-            lineY += 11;
-            if (lineY > y + h - 10) break;
+            if (lineY >= y + 8 && lineY <= y + h - 4) {
+                int color = line.isEmpty() ? 0xFF879BB0 :
+                        (line.equals(line.toUpperCase(Locale.ROOT)) && line.length() > 2 ? accent() : 0xFFD1DCE8);
+                ctx.drawText(textRenderer, textRenderer.trimToWidth(line, w - 42), x + 16, lineY, color, false);
+            }
+            lineY += 13;
         }
+        ctx.disableScissor();
+        if (maxScroll > 0) {
+            int trackX = x + w - 9, trackY = y + 9, trackH = h - 18;
+            int thumbH = Math.max(24, trackH * (h - 28) / contentHeight);
+            int thumbY = trackY + (trackH - thumbH) * guideScroll / maxScroll;
+            ctx.fill(trackX, trackY, trackX + 2, trackY + trackH, 0x443F5269);
+            Ui.roundedRect(ctx, trackX - 1, thumbY, 4, thumbH, 2, 0xAA8FA8C2);
+        }
+        ctx.drawText(textRenderer, "ПРОКРУТКА  /  КОЛЁСИКО МЫШИ", x + 16, y + h - 14, 0xFF70859A, false);
     }
 
     private void setPalette(double mx, double my) {
@@ -393,6 +417,17 @@ public final class MainMenuScreen extends Screen {
         HudConfig c = RpmOpsHudClient.config;
         c.cardWidth = Math.max(150, Math.min(320, 150 + (int)(170 * (mx - widthX) / widthW)));
         c.storeActiveProfileSettings(); c.save();
+    }
+
+    @Override public boolean mouseScrolled(double mx, double my, double horizontalAmount, double verticalAmount) {
+        if ("Руководство".equals(page)) {
+            int gx = px + 34, gy = py + 174, gw = pw - 68, gh = ph - 224;
+            if (mx >= gx && mx <= gx + gw && my >= gy && my <= gy + gh) {
+                guideScroll = Math.max(0, Math.min(120, guideScroll - (int)(verticalAmount * 28)));
+                return true;
+            }
+        }
+        return super.mouseScrolled(mx, my, horizontalAmount, verticalAmount);
     }
 
     @Override public boolean mouseClicked(double mx, double my, int button) {
