@@ -205,9 +205,9 @@ public final class HudConfig {
 
     private static List<FactionStyle> defaultStyles() {
         List<FactionStyle> l = new ArrayList<>();
-        l.add(new FactionStyle("Больница", "#E5484D", "쮧"));
-        l.add(new FactionStyle("ЦПД", "#3B82F6", "쮇"));
-        l.add(new FactionStyle("Полиц", "#3B82F6", "쮇"));
+        l.add(new FactionStyle("Больница", "#E5484D", "+"));
+        l.add(new FactionStyle("ЦПД", "#3B82F6", "◇"));
+        l.add(new FactionStyle("Полиц", "#3B82F6", "◇"));
         return l;
     }
 
@@ -314,9 +314,9 @@ public final class HudConfig {
         for (FactionStyle style : factionStyles) {
             if (style.match == null || style.icon == null) continue;
             String match = style.match.toLowerCase(Locale.ROOT);
-            if (match.contains("больниц") && style.icon.equals("+")) style.icon = "쮧";
-            else if (match.contains("цпд") && style.icon.equals("Ц")) style.icon = "쮇";
-            else if (match.contains("полиц") && style.icon.equals("П")) style.icon = "쮇";
+            if (match.contains("больниц") && (style.icon.equals("쮧") || style.icon.equals("✚"))) style.icon = "+";
+            else if (match.contains("цпд") && (style.icon.equals("Ц") || style.icon.equals("쮇"))) style.icon = "◇";
+            else if (match.contains("полиц") && (style.icon.equals("П") || style.icon.equals("쮇"))) style.icon = "◇";
         }
         if (activeProfile == null) activeProfile = "Больница";
         if (callPattern == null || callPattern.isBlank() || callPattern.equals(LEGACY_CALL_PATTERN)) callPattern = DEFAULT_CALL_PATTERN;
