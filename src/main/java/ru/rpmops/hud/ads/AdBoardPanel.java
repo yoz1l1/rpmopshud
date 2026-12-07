@@ -33,6 +33,7 @@ public final class AdBoardPanel {
     private static int confirmSlot = -1;
     private static int confirmAct = -1;
     private static long confirmUntil;
+    private static int refreshTickCounter;
 
     /** Последнее количество объявлений, считанное из открытого меню /ad edit. */
     public static int cachedCount() { return entries.size(); }
@@ -44,7 +45,12 @@ public final class AdBoardPanel {
             entries = new ArrayList<>();
             hits.clear();
             refresh(client, hs);
-            ScreenEvents.afterTick(screen).register(s -> refresh(client, (HandledScreen<?>) s));
+            ScreenEvents.afterTick(screen).register(s -> {
+                if (++refreshTickCounter >= 5) {
+                    refreshTickCounter = 0;
+                    refresh(client, (HandledScreen<?>) s);
+                }
+            });
             ScreenEvents.afterRender(screen).register((s, ctx, mx, my, delta) -> render(client, (HandledScreen<?>) s, ctx, mx, my));
             ScreenMouseEvents.allowMouseClick(screen).register((s, mx, my, button) -> !handleClick(mx, my, button));
         });
