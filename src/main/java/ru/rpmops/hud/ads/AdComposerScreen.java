@@ -201,6 +201,10 @@ public final class AdComposerScreen extends Screen {
             status = "Меню объявлений закрыто. Открой /ad edit заново";
             return;
         }
+        if (entry.slotId < 0 || entry.slotId >= handler.slots.size()) {
+            status = "Исходный слот больше недоступен";
+            return;
+        }
         Slot slot = handler.getSlot(entry.slotId);
         ItemStack st = slot.getStack();
         AdEntry now = st.isEmpty() ? null : AdEntry.parse(entry.slotId, ItemText.tooltip(client, st));
