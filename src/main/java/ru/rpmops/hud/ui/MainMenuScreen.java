@@ -2,282 +2,323 @@ package ru.rpmops.hud.ui;
 
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.screen.option.ControlsOptionsScreen;
 import net.minecraft.text.Text;
 import ru.rpmops.hud.RpmOpsHudClient;
 import ru.rpmops.hud.config.HudConfig;
 
+import java.awt.Color;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 public final class MainMenuScreen extends Screen {
+    private static final String[] TABS = {"Обзор", "Вызовы", "Персонализация", "Профили", "Руководство"};
     private String page = "Обзор";
-    private int panelX, panelY, panelW, panelH;
-    private boolean dragging;
+    private int px, py, pw, ph;
+    private boolean draggingPanel, draggingOpacity, draggingBrightness, draggingWidth;
     private double dragX, dragY;
-    private long openedAt;
-    private double profilePosition;
-    private double profileFrom;
-    private double profileTo;
-    private long profileAnimAt;
-    private String profileNotice = "";
-    private long profileNoticeAt;
     private final List<Ui.Btn> buttons = new ArrayList<>();
-    private final List<String> tabs = List.of("Обзор", "Вызовы", "Внешний вид", "Профили", "Руководство");
+    private int paletteX, paletteY, paletteW, paletteH;
+    private int opacityX, opacityY, opacityW;
+    private int brightnessX, brightnessY, brightnessW;
+    private int widthX, widthY, widthW;
 
     public MainMenuScreen() { this("Обзор"); }
-    public MainMenuScreen(String startPage) { super(Text.literal("RPM Ops HUD")); this.page = startPage == null ? "Обзор" : startPage; }
+    public MainMenuScreen(String startPage) {
+        super(Text.literal("RPM Ops Tablet"));
+        this.page = startPage == null ? "Обзор" : startPage;
+        if ("Внешний вид".equals(this.page)) this.page = "Персонализация";
+    }
     @Override public boolean shouldPause() { return false; }
 
     @Override protected void init() {
-        panelW = Math.min(570, width - 28);
-        panelH = Math.min(390, height - 28);
-        panelX = (width - panelW) / 2;
-        panelY = (height - panelH) / 2;
-        openedAt = System.currentTimeMillis();
-        profilePosition = profileIndex(RpmOpsHudClient.config.activeProfile);
-        profileFrom = profileTo = profilePosition;
+        pw = Math.min(720, width - 24);
+        ph = Math.min(470, height - 24);
+        px = (width - pw) / 2;
+        py = (height - ph) / 2;
         rebuildButtons();
     }
 
+    private int accent() { return HudConfig.rgb(RpmOpsHudClient.config.accentColor, 0x79A8FF); }
+    private int tint(int rgb, int a) { return ((a & 255) << 24) | (rgb & 0xFFFFFF); }
+
     private void rebuildButtons() {
         buttons.clear();
-        int x = panelX + 24, y = panelY + 126, w = panelW - 48;
+        int x = px + 34, y = py + 148, w = pw - 68;
         if (page.equals("Обзор")) {
-            button(x, y, w, "⌘   Управление клавишами и биндами", 0xFF24364A,
-                    () -> client.setScreen(new ControlsOptionsScreen(this, client.options))); y += 54;
-            button(x, y, w, "◉   Не беспокоить: " + (RpmOpsHudClient.config.dnd ? "ВКЛЮЧЕНО" : "ВЫКЛЮЧЕНО"),
-                    RpmOpsHudClient.config.dnd ? 0xFF245B50 : 0xFF24364A, RpmOpsHudClient::toggleDnd); y += 54;
-            button(x, y, w, "◈   Выбрать рабочий профиль", 0xFF24364A, () -> { page = "Профили"; rebuildButtons(); }); y += 54;
-            button(x, y, w, "×   Закрыть панель", 0xFF3B2932, this::close);
+            add(x, y, w, "НЕ БЕСПОКОИТЬ     " + (RpmOpsHudClient.config.dnd ? "ВКЛЮЧЕНО" : "ВЫКЛЮЧЕНО"),
+                    RpmOpsHudClient.config.dnd ? 0xFF1E594D : 0xFF202D40, RpmOpsHudClient::toggleDnd); y += 52;
+            add(x, y, w, "ОТКРЫТЬ ЦЕНТР ВЫЗОВОВ", 0xFF202D40, () -> setPage("Вызовы")); y += 52;
+            add(x, y, w, "РАБОЧИЙ ПРОФИЛЬ: " + RpmOpsHudClient.config.activeProfile.toUpperCase(Locale.ROOT),
+                    0xFF202D40, () -> setPage("Профили"));
         } else if (page.equals("Вызовы")) {
             List<ru.rpmops.hud.model.CallCard> calls = RpmOpsHudClient.CARDS.visible();
             if (calls.isEmpty()) {
-                button(x, y, w, "✓   Активных вызовов нет", 0xFF1E3B36, () -> {});
+                add(x, y, w, "НЕТ АКТИВНЫХ ВЫЗОВОВ", 0xFF1C3B37, () -> {});
             } else {
                 int shown = 0;
-                for (ru.rpmops.hud.model.CallCard call : calls) {
-                    if (shown >= 3) break;
-                    final ru.rpmops.hud.model.CallCard selected = call;
-                    String summary = selected.caller + "  ·  " + selected.faction + "  ·  " + selected.reason;
-                    buttons.add(new Ui.Btn(x, y, w, 26,
-                            "✚   " + textRenderer.trimToWidth(summary, w - 42), 0xFF1D3042, () -> {}));
-                    y += 30;
-                    int half = (w - 8) / 2;
-                    buttons.add(new Ui.Btn(x, y, half, 24, "Принять", 0xFF176B4B,
-                            () -> RpmOpsHudClient.ACCEPTOR.start(selected)));
-                    buttons.add(new Ui.Btn(x + half + 8, y, half, 24, "Скрыть карточку", 0xFF5A3038, () -> {
+                for (ru.rpmops.hud.model.CallCard c : calls) {
+                    if (shown++ >= 3) break;
+                    final ru.rpmops.hud.model.CallCard selected = c;
+                    add(x, y, w, selected.caller + "   /   " + selected.faction + "   /   " + selected.reason,
+                            0xFF202D40, () -> {}); y += 42;
+                    int half = (w - 12) / 2;
+                    add(x, y, half, "ПРИНЯТЬ", 0xFF176B4B, () -> RpmOpsHudClient.ACCEPTOR.start(selected));
+                    add(x + half + 12, y, half, "СКРЫТЬ КАРТОЧКУ", 0xFF51303B, () -> {
                         selected.hidden = true;
                         RpmOpsHudClient.toast("Карточка скрыта. Серверный вызов не отменён.");
                         rebuildButtons();
-                    }));
-                    y += 32;
-                    shown++;
-                }
-                if (calls.size() > shown) {
-                    button(x, y, w, "Ещё вызовы: " + (calls.size() - shown), 0xFF24364A, () -> {});
+                    });
+                    y += 48;
                 }
             }
-        } else if (page.equals("Внешний вид")) {
-            HudConfig c = RpmOpsHudClient.config;
-            button(x, y, w, "◐   Прозрачность интерфейса: " + c.opacity + "%", 0xFF24364A,
-                    () -> { c.opacity = c.opacity >= 100 ? 35 : c.opacity + 5; c.storeActiveProfileSettings(); c.save(); rebuildButtons(); }); y += 48;
-            button(x, y, w, "▤   Ширина карточек: " + c.cardWidth + " px", 0xFF24364A,
-                    () -> { c.cardWidth = c.cardWidth >= 300 ? 170 : c.cardWidth + 10; c.storeActiveProfileSettings(); c.save(); rebuildButtons(); }); y += 48;
-            button(x, y, w, "▦   Количество карточек: " + c.maxCards, 0xFF24364A,
-                    () -> { c.maxCards = c.maxCards >= 6 ? 1 : c.maxCards + 1; c.storeActiveProfileSettings(); c.save(); rebuildButtons(); }); y += 48;
-            button(x, y, w, "♫   Звуковые уведомления: " + (c.soundEnabled ? "ВКЛ" : "ВЫКЛ"), 0xFF24364A,
-                    () -> { c.soundEnabled = !c.soundEnabled; c.storeActiveProfileSettings(); c.save(); rebuildButtons(); }); y += 48;
-            button(x, y, w, "◌   Скрывать дубли вызовов: " + (c.hideChatDuplicates ? "ДА" : "НЕТ"), 0xFF24364A,
-                    () -> { c.hideChatDuplicates = !c.hideChatDuplicates; c.storeActiveProfileSettings(); c.save(); rebuildButtons(); });
         } else if (page.equals("Профили")) {
-            // Profile carousel is rendered independently.
-        } else {
-            button(x, y, w, "01   Вызовы из чата превращаются в карточки с таймером", 0xFF24364A, () -> {}); y += 48;
-            button(x, y, w, "02   Принятие работает через штатное меню /calls", 0xFF24364A, () -> {}); y += 48;
-            button(x, y, w, "03   Очередь СМИ читается из открытого меню /ad edit", 0xFF24364A, () -> {}); y += 48;
-            button(x, y, w, "F8   Открыть планшет · звук вызова: опыт (experience orb pickup)", 0xFF24364A, () -> {});
+            int index = 0;
+            for (HudConfig.Profile profile : RpmOpsHudClient.config.profiles) {
+                if (profile == null) continue;
+                final String name = profile.name;
+                boolean active = name.equals(RpmOpsHudClient.config.activeProfile);
+                add(x, y, w, (active ? "●  " : "○  ") + name.toUpperCase(Locale.ROOT) +
+                        (active ? "     /     АКТИВЕН" : "     /     ПЕРЕКЛЮЧИТЬ"),
+                        active ? 0xFF17465A : 0xFF202D40, () -> RpmOpsHudClient.setProfile(name));
+                y += 52;
+                index++;
+            }
+        } else if (page.equals("Персонализация")) {
+            HudConfig c = RpmOpsHudClient.config;
+            add(x + 330, y + 58, w - 330, "ЗВУК УВЕДОМЛЕНИЙ: " + (c.soundEnabled ? "ВКЛ" : "ВЫКЛ"),
+                    0xFF202D40, () -> { c.soundEnabled = !c.soundEnabled; c.storeActiveProfileSettings(); c.save(); rebuildButtons(); });
+            add(x + 330, y + 110, w - 330, "ДУБЛИ В ЧАТЕ: " + (c.hideChatDuplicates ? "СКРЫВАТЬ" : "ПОКАЗЫВАТЬ"),
+                    0xFF202D40, () -> { c.hideChatDuplicates = !c.hideChatDuplicates; c.storeActiveProfileSettings(); c.save(); rebuildButtons(); });
+            add(x + 330, y + 162, w - 330, "СБРОСИТЬ ЦВЕТ", 0xFF303449, () -> {
+                c.accentHue = .61f; c.accentSaturation = .52f; c.accentBrightness = 1f;
+                updateAccent(); c.save();
+            });
         }
     }
 
-    private void button(int x, int y, int w, String label, int color, Runnable action) {
+    private void add(int x, int y, int w, String label, int color, Runnable action) {
         buttons.add(new Ui.Btn(x, y, w, 38, label, color, action));
     }
+    private void setPage(String value) { page = value; rebuildButtons(); }
 
-    @Override public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
-        renderBackground(ctx, mouseX, mouseY, delta);
-        float t = Math.min(1f, (System.currentTimeMillis() - openedAt) / 190f);
-        int alpha = (int)(238 * (1f - (1f - t) * (1f - t)));
-        int panel = (alpha << 24) | 0x0C1420;
-        ctx.fill(panelX, panelY, panelX + panelW, panelY + panelH, panel);
-        ctx.fill(panelX, panelY, panelX + panelW, panelY + 4, 0xFF4CC9F0);
-        ctx.fill(panelX, panelY + 4, panelX + 5, panelY + panelH, 0xFF286D91);
-        ctx.drawBorder(panelX, panelY, panelW, panelH, 0x995B7894);
-        ctx.drawText(textRenderer, "RPM", panelX + 24, panelY + 18, 0xFF55D8F2, true);
-        ctx.drawText(textRenderer, "OPS  /  DISPATCH CENTER", panelX + 60, panelY + 18, 0xFFF0F6FC, false);
-        ctx.drawText(textRenderer, "ПАНЕЛЬ УПРАВЛЕНИЯ  •  " + RpmOpsHudClient.config.activeProfile.toUpperCase(),
-                panelX + 24, panelY + 38, 0xFF8DA8BE, false);
-        ctx.fill(panelX + 24, panelY + 58, panelX + panelW - 24, panelY + 59, 0x554F718A);
+    @Override public void render(DrawContext ctx, int mx, int my, float delta) {
+        renderBackground(ctx, mx, my, delta);
+        int a = accent();
+        // Floating tablet body, layered glass and a restrained edge glow.
+        ctx.fill(px - 5, py - 5, px + pw + 5, py + ph + 5, 0x66000000);
+        ctx.fill(px, py, px + pw, py + ph, 0xF20A101B);
+        ctx.fill(px + 2, py + 2, px + pw - 2, py + ph - 2, 0xF2121C2A);
+        ctx.drawBorder(px, py, pw, ph, 0xAA75859A);
+        ctx.fill(px + 1, py + 1, px + pw - 1, py + 3, tint(a, 220));
+        ctx.fill(px + 18, py + 18, px + pw - 18, py + 74, 0xAA080D15);
+        // Dynamic island.
+        int islandW = 116;
+        ctx.fill(px + (pw - islandW) / 2, py + 9, px + (pw + islandW) / 2, py + 27, 0xFF030509);
+        ctx.drawBorder(px + (pw - islandW) / 2, py + 9, islandW, 18, 0x553F5269);
+        ctx.drawText(textRenderer, "RPM  /  OPS", px + 34, py + 31, 0xFFF3F7FC, true);
+        ctx.drawText(textRenderer, "DISPATCH TABLET     •     FABRIC 1.20.4",
+                px + 34, py + 49, 0xFF8297AE, false);
+        ctx.drawText(textRenderer, "●", px + pw - 83, py + 31, 0xFF6FE0B6, false);
+        ctx.drawText(textRenderer, "ONLINE", px + pw - 69, py + 31, 0xFFB4C4D5, false);
 
-        int tx = panelX + 24;
-        for (String tab : tabs) {
-            int tw = Math.max(82, textRenderer.getWidth(tab) + 24);
+        int tx = px + 28;
+        int ty = py + 91;
+        for (String tab : TABS) {
+            int tw = Math.max(76, textRenderer.getWidth(tab) + 22);
             boolean selected = page.equals(tab);
-            boolean hover = mouseX >= tx && mouseX <= tx + tw && mouseY >= panelY + 76 && mouseY <= panelY + 108;
-            ctx.fill(tx, panelY + 76, tx + tw, panelY + 108,
-                    selected ? 0xFF174D65 : (hover ? 0xFF263D50 : 0xCC172535));
-            if (selected) ctx.fill(tx, panelY + 105, tx + tw, panelY + 108, 0xFF4CC9F0);
-            ctx.drawText(textRenderer, tab, tx + 12, panelY + 88, selected ? 0xFFFFFFFF : 0xFF9FB4C7, false);
-            tx += tw + 8;
+            boolean hover = mx >= tx && mx <= tx + tw && my >= ty && my <= ty + 34;
+            ctx.fill(tx, ty, tx + tw, ty + 34, selected ? tint(a, 65) : hover ? 0xFF2A384A : 0xFF182433);
+            if (selected) ctx.fill(tx + 8, ty + 31, tx + tw - 8, ty + 34, tint(a, 255));
+            ctx.drawText(textRenderer, tab, tx + 11, ty + 12, selected ? 0xFFFFFFFF : 0xFF9EADBF, false);
+            tx += tw + 7;
         }
-        if (page.equals("Профили")) renderProfiles(ctx, mouseX, mouseY);
-        for (Ui.Btn b : buttons) Ui.drawBtn(ctx, textRenderer, b, mouseX, mouseY);
-        ctx.drawText(textRenderer, "RPM OPS HUD  •  Fabric 1.20.4", panelX + 24,
-                panelY + panelH - 20, 0xFF647E94, false);
-        super.render(ctx, mouseX, mouseY, delta);
+
+        ctx.fill(px + 28, py + 135, px + pw - 28, py + 136, 0x334E647D);
+        ctx.drawText(textRenderer, page.toUpperCase(Locale.ROOT), px + 34, py + 151, tint(a, 255), true);
+        if (page.equals("Персонализация")) renderPersonalization(ctx, mx, my);
+        else if (page.equals("Руководство")) renderGuide(ctx);
+        else if (page.equals("Профили")) {
+            ctx.drawText(textRenderer, "Настройки каждого рабочего режима сохраняются отдельно.",
+                    px + 34, py + 171, 0xFF8FA1B5, false);
+        } else if (page.equals("Обзор")) {
+            ctx.drawText(textRenderer, "Единый центр управления рабочими процессами.",
+                    px + 34, py + 171, 0xFF8FA1B5, false);
+        } else if (page.equals("Вызовы")) {
+            ctx.drawText(textRenderer, "Обрабатывай обращения прямо отсюда. Скрытие карточки не отменяет вызов на сервере.",
+                    px + 34, py + 171, 0xFF8FA1B5, false);
+        }
+        for (Ui.Btn b : buttons) Ui.drawBtn(ctx, textRenderer, b, mx, my);
+        ctx.drawText(textRenderer, "RPM OPS TABLET   /   " + RpmOpsHudClient.config.activeProfile.toUpperCase(Locale.ROOT),
+                px + 30, py + ph - 21, 0xFF64788E, false);
+        ctx.drawText(textRenderer, "DRAG TOP BAR TO MOVE", px + pw - 180, py + ph - 21, 0xFF64788E, false);
+        super.render(ctx, mx, my, delta);
     }
 
-
-    private int profileIndex(String name) {
-        List<HudConfig.Profile> profiles = RpmOpsHudClient.config.profiles;
-        for (int i = 0; i < profiles.size(); i++) if (profiles.get(i).name.equals(name)) return i;
-        return 0;
-    }
-
-    private void renderProfiles(DrawContext ctx, int mx, int my) {
-        List<HudConfig.Profile> profiles = RpmOpsHudClient.config.profiles;
-        if (profiles.isEmpty()) return;
-        long now = System.currentTimeMillis();
-        double t = Math.min(1.0, (now - profileAnimAt) / 360.0);
-        double eased = 1.0 - Math.pow(1.0 - t, 3.0);
-        double position = profileFrom + (profileTo - profileFrom) * eased;
-        profilePosition = position;
-        int center = panelX + panelW / 2;
-        int cy = panelY + 214;
-        ctx.drawText(textRenderer, "ВЫБЕРИ РАБОЧИЙ ПРОФИЛЬ", panelX + 24, panelY + 128, 0xFF8DA8BE, false);
-        ctx.drawText(textRenderer, "Нажми на карточку, чтобы переключиться", panelX + 24, panelY + 141, 0xFF607D93, false);
-
-        int count = Math.min(3, profiles.size());
-        for (int i = 0; i < count; i++) {
-            double offset = i - position;
-            while (offset > count / 2.0) offset -= count;
-            while (offset < -count / 2.0) offset += count;
-            if (Math.abs(offset) > 1.05) continue;
-            double distance = Math.min(1.0, Math.abs(offset));
-            double scale = 1.0 - 0.22 * distance;
-            int cw = (int)(164 * scale), ch = (int)(112 * scale);
-            int x = center + (int)(offset * 151) - cw / 2;
-            int y = cy - ch / 2 + (int)(distance * 8);
-            boolean active = Math.abs(offset) < 0.08 && t >= 1.0;
-            boolean hover = mx >= x && mx <= x + cw && my >= y && my <= y + ch;
-            int bg = active ? 0xFF153D4C : hover ? 0xFF263B4E : 0xFF172535;
-            ctx.fill(x, y, x + cw, y + ch, bg);
-            ctx.fill(x, y, x + cw, y + 3, active ? 0xFF4CC9F0 : 0xFF35536A);
-            ctx.drawBorder(x, y, cw, ch, active ? 0xFF4CC9F0 : 0x885B7894);
-            String icon = profileIcon(profiles.get(i).name);
-            ctx.drawText(textRenderer, icon, x + (cw - textRenderer.getWidth(icon)) / 2, y + 17,
-                    active ? 0xFF7BE2F7 : 0xFF9BB4C8, true);
-            String name = textRenderer.trimToWidth(profiles.get(i).name, cw - 14);
-            ctx.drawText(textRenderer, name, x + (cw - textRenderer.getWidth(name)) / 2, y + 52, 0xFFF0F6FC, true);
-            String subtitle = profileSubtitle(profiles.get(i).name);
-            ctx.drawText(textRenderer, subtitle, x + (cw - textRenderer.getWidth(subtitle)) / 2, y + 68,
-                    active ? 0xFF8CE4D0 : 0xFF829BAF, false);
-            if (active) {
-                String tag = "УСТАНОВЛЕН";
-                ctx.drawText(textRenderer, tag, x + (cw - textRenderer.getWidth(tag)) / 2, y + 88, 0xFF61DDB4, true);
+    private void renderPersonalization(DrawContext ctx, int mx, int my) {
+        HudConfig c = RpmOpsHudClient.config;
+        int left = px + 34;
+        ctx.drawText(textRenderer, "ЦВЕТОВАЯ ПАЛИТРА", left, py + 174, 0xFFDCE7F4, true);
+        ctx.drawText(textRenderer, "Выбери оттенок по горизонтали и мягкость по вертикали",
+                left, py + 188, 0xFF879BB0, false);
+        paletteX = left; paletteY = py + 210; paletteW = 250; paletteH = 112;
+        int cols = 50, rows = 22;
+        for (int ix = 0; ix < cols; ix++) {
+            for (int iy = 0; iy < rows; iy++) {
+                float hue = ix / (float)(cols - 1);
+                float sat = 1f - iy / (float)(rows - 1);
+                int rgb = Color.HSBtoRGB(hue, sat, c.accentBrightness) & 0xFFFFFF;
+                int cw = paletteW / cols + 1, ch = paletteH / rows + 1;
+                ctx.fill(paletteX + ix * paletteW / cols, paletteY + iy * paletteH / rows,
+                        paletteX + ix * paletteW / cols + cw, paletteY + iy * paletteH / rows + ch,
+                        0xFF000000 | rgb);
             }
         }
-        if (now - profileNoticeAt < 2400 && !profileNotice.isEmpty()) {
-            float fade = Math.min(1f, (2400 - (now - profileNoticeAt)) / 350f);
-            int alpha = Math.max(0, Math.min(255, (int)(255 * fade)));
-            int color = (alpha << 24) | 0x006FE0B2;
-            String notice = "✦  " + profileNotice;
-            String shown = textRenderer.trimToWidth(notice, panelW - 48);
-            ctx.drawText(textRenderer, shown, center - textRenderer.getWidth(shown) / 2, panelY + 296, color, true);
-        } else {
-            ctx.drawText(textRenderer, "ПРОФИЛЬ ПРИМЕНЯЕТСЯ СРАЗУ И СОХРАНЯЕТСЯ", panelX + 24,
-                    panelY + 296, 0xFF607D93, false);
+        ctx.drawBorder(paletteX, paletteY, paletteW, paletteH, 0xFFB7C7D8);
+        int markerX = paletteX + (int)(c.accentHue * (paletteW - 1));
+        int markerY = paletteY + (int)((1f - c.accentSaturation) * (paletteH - 1));
+        ctx.drawBorder(markerX - 4, markerY - 4, 9, 9, 0xFFFFFFFF);
+        ctx.drawText(textRenderer, "ЯРКОСТЬ / СВЕТЛОТА", left, py + 337, 0xFFDCE7F4, true);
+        brightnessX = left; brightnessY = py + 355; brightnessW = 250;
+        drawSlider(ctx, brightnessX, brightnessY, brightnessW, c.accentBrightness, 0xFFFFFFFF);
+        ctx.drawText(textRenderer, "ПРОЗРАЧНОСТЬ ПЛАНШЕТА  " + c.opacity + "%",
+                px + 330, py + 174, 0xFFDCE7F4, true);
+        opacityX = px + 330; opacityY = py + 199; opacityW = pw - 365;
+        drawSlider(ctx, opacityX, opacityY, opacityW, c.opacity / 100f, accent());
+        ctx.drawText(textRenderer, "ШИРИНА КАРТОЧЕК  " + c.cardWidth + " PX",
+                px + 330, py + 239, 0xFFDCE7F4, true);
+        widthX = px + 330; widthY = py + 264; widthW = pw - 365;
+        drawSlider(ctx, widthX, widthY, widthW, (c.cardWidth - 150) / 170f, accent());
+        ctx.fill(px + 330, py + 302, px + pw - 34, py + 343, 0x552D4055);
+        ctx.drawBorder(px + 330, py + 302, pw - 364, 41, 0x554F6C8A);
+        ctx.fill(px + 344, py + 313, px + 361, py + 330, tint(accent(), 255));
+        ctx.drawText(textRenderer, "ТЕКУЩИЙ АКЦЕНТ  " + c.accentColor.toUpperCase(Locale.ROOT),
+                px + 370, py + 317, 0xFFDCE7F4, false);
+    }
+
+    private void drawSlider(DrawContext ctx, int x, int y, int w, float value, int color) {
+        ctx.fill(x, y, x + w, y + 5, 0xFF344357);
+        ctx.fill(x, y, x + (int)(w * Math.max(0, Math.min(1, value))), y + 5, color);
+        int knob = x + (int)(w * Math.max(0, Math.min(1, value)));
+        ctx.fill(knob - 4, y - 4, knob + 5, y + 10, 0xFFF1F6FC);
+        ctx.drawBorder(knob - 4, y - 4, 9, 14, 0xFF101722);
+    }
+
+    private void renderGuide(DrawContext ctx) {
+        int x = px + 34, y = py + 174, w = pw - 68;
+        int h = ph - 224;
+        ctx.fill(x, y, x + w, y + h, 0xAA0A111C);
+        ctx.drawBorder(x, y, w, h, 0x554F6C8A);
+        String[] lines = {
+            "RPM OPS HUD — клиентский рабочий планшет для RP-сервера Minecraft.",
+            "",
+            "ВЫЗОВЫ",
+            "Мод распознаёт сообщения о вызовах в игровом чате и превращает их в",
+            "карточки с именем вызывающего, фракцией, причиной и локальным таймером.",
+            "Принять можно из раздела «Вызовы» или назначенной клавишей. Принятие",
+            "использует штатный интерфейс сервера. Скрытие карточки не отклоняет вызов.",
+            "",
+            "СМИ И ОБЪЯВЛЕНИЯ",
+            "Очередь объявлений считывается из открытого серверного меню /ad edit.",
+            "Можно открыть редактор объявления, изменить текст, восстановить исходный",
+            "вариант или отменить локальные правки. Доступные действия зависят от сервера.",
+            "",
+            "ПЛАНШЕТ И НАСТРОЙКИ",
+            "F8 открывает центр управления. В чате нажми на корпус устройства, чтобы",
+            "открыть обзор, или на шестерёнку, чтобы сразу перейти к персонализации.",
+            "В персонализации настраиваются цветовой акцент, яркость, прозрачность,",
+            "ширина карточек, звук и отображение повторов. Профили хранят свои параметры.",
+            "",
+            "ОГРАНИЧЕНИЯ ДАННЫХ",
+            "Расстояние до вызывающего и точное серверное время не показываются, если",
+            "сервер не передаёт эти данные клиенту. Таймер карточки локальный."
+        };
+        int lineY = y + 16;
+        for (String line : lines) {
+            int color = line.isEmpty() ? 0xFF879BB0 :
+                    (line.equals(line.toUpperCase(Locale.ROOT)) && line.length() > 2 ? accent() : 0xFFD1DCE8);
+            ctx.drawText(textRenderer, textRenderer.trimToWidth(line, w - 28), x + 16, lineY, color, false);
+            lineY += 13;
+            if (lineY > y + h - 10) break;
         }
     }
 
-    private String profileIcon(String name) {
-        String n = name.toLowerCase(java.util.Locale.ROOT);
-        if (n.contains("больниц")) return "✚";
-        if (n.contains("цпд") || n.contains("полиц")) return "⚑";
-        if (n.contains("сми") || n.contains("радио")) return "◈";
-        return "◆";
+    private void setPalette(double mx, double my) {
+        HudConfig c = RpmOpsHudClient.config;
+        c.accentHue = (float)Math.max(0, Math.min(1, (mx - paletteX) / paletteW));
+        c.accentSaturation = 1f - (float)Math.max(0, Math.min(1, (my - paletteY) / paletteH));
+        updateAccent(); c.save();
+    }
+    private void updateAccent() {
+        HudConfig c = RpmOpsHudClient.config;
+        c.accentColor = String.format(Locale.ROOT, "#%06X",
+                Color.HSBtoRGB(c.accentHue, c.accentSaturation, c.accentBrightness) & 0xFFFFFF);
+    }
+    private void setOpacity(double mx) {
+        HudConfig c = RpmOpsHudClient.config;
+        c.opacity = Math.max(20, Math.min(100, 20 + (int)(80 * (mx - opacityX) / opacityW)));
+        c.storeActiveProfileSettings(); c.save();
+    }
+    private void setBrightness(double mx) {
+        HudConfig c = RpmOpsHudClient.config;
+        c.accentBrightness = (float)Math.max(.15, Math.min(1, (mx - brightnessX) / brightnessW));
+        updateAccent(); c.save();
+    }
+    private void setWidth(double mx) {
+        HudConfig c = RpmOpsHudClient.config;
+        c.cardWidth = Math.max(150, Math.min(320, 150 + (int)(170 * (mx - widthX) / widthW)));
+        c.storeActiveProfileSettings(); c.save();
     }
 
-    private String profileSubtitle(String name) {
-        String n = name.toLowerCase(java.util.Locale.ROOT);
-        if (n.contains("больниц")) return "МЕДИЦИНА";
-        if (n.contains("цпд") || n.contains("полиц")) return "ПРАВОПОРЯДОК";
-        if (n.contains("сми") || n.contains("радио")) return "МЕДИАЦЕНТР";
-        return "РАБОЧИЙ РЕЖИМ";
-    }
-
-    private boolean clickProfile(double mx, double my) {
-        List<HudConfig.Profile> profiles = RpmOpsHudClient.config.profiles;
-        int count = Math.min(3, profiles.size());
-        if (count == 0) return false;
-        int center = panelX + panelW / 2;
-        int cy = panelY + 214;
-        for (int i = 0; i < count; i++) {
-            double offset = i - profilePosition;
-            while (offset > count / 2.0) offset -= count;
-            while (offset < -count / 2.0) offset += count;
-            if (Math.abs(offset) > 1.05) continue;
-            double distance = Math.min(1.0, Math.abs(offset));
-            double scale = 1.0 - 0.22 * distance;
-            int cw = (int)(164 * scale), ch = (int)(112 * scale);
-            int x = center + (int)(offset * 151) - cw / 2;
-            int y = cy - ch / 2 + (int)(distance * 8);
-            if (mx < x || mx > x + cw || my < y || my > y + ch) continue;
-            if (Math.abs(offset) < 0.12) return true;
-            int current = profileIndex(RpmOpsHudClient.config.activeProfile);
-            int shift = i - current;
-            if (shift > count / 2) shift -= count;
-            if (shift < -count / 2) shift += count;
-            profileFrom = profilePosition;
-            profileTo = profilePosition + shift;
-            profileAnimAt = System.currentTimeMillis();
-            RpmOpsHudClient.setProfile(profiles.get(i).name);
-            profileNotice = "Профиль «" + profiles.get(i).name + "» установлен";
-            profileNoticeAt = profileAnimAt;
-            return true;
+    @Override public boolean mouseClicked(double mx, double my, int button) {
+        if (button != 0) return super.mouseClicked(mx, my, button);
+        int tx = px + 28, ty = py + 91;
+        for (String tab : TABS) {
+            int tw = Math.max(76, textRenderer.getWidth(tab) + 22);
+            if (mx >= tx && mx <= tx + tw && my >= ty && my <= ty + 34) { setPage(tab); return true; }
+            tx += tw + 7;
         }
-        return false;
-    }
-
-    @Override public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (button != 0) return super.mouseClicked(mouseX, mouseY, button);
-        int tx = panelX + 24;
-        for (String tab : tabs) {
-            int tw = Math.max(82, textRenderer.getWidth(tab) + 24);
-            if (mouseX >= tx && mouseX <= tx + tw && mouseY >= panelY + 76 && mouseY <= panelY + 108) {
-                page = tab; rebuildButtons(); return true;
+        if (page.equals("Персонализация")) {
+            if (mx >= paletteX && mx <= paletteX + paletteW && my >= paletteY && my <= paletteY + paletteH) {
+                setPalette(mx, my); return true;
             }
-            tx += tw + 8;
+            if (mx >= opacityX - 5 && mx <= opacityX + opacityW + 5 && Math.abs(my - opacityY) < 12) {
+                draggingOpacity = true; setOpacity(mx); return true;
+            }
+            if (mx >= brightnessX - 5 && mx <= brightnessX + brightnessW + 5 && Math.abs(my - brightnessY) < 12) {
+                draggingBrightness = true; setBrightness(mx); return true;
+            }
+            if (mx >= widthX - 5 && mx <= widthX + widthW + 5 && Math.abs(my - widthY) < 12) {
+                draggingWidth = true; setWidth(mx); return true;
+            }
         }
-        if (page.equals("Профили") && clickProfile(mouseX, mouseY)) return true;
-        for (Ui.Btn b : buttons) if (b.contains(mouseX, mouseY)) { b.action.run(); return true; }
-        if (mouseX >= panelX && mouseX <= panelX + panelW && mouseY >= panelY && mouseY <= panelY + 58) {
-            dragging = true; dragX = mouseX - panelX; dragY = mouseY - panelY; return true;
+        for (Ui.Btn b : buttons) if (b.contains(mx, my)) { b.action.run(); return true; }
+        if (mx >= px && mx <= px + pw && my >= py && my <= py + 76) {
+            draggingPanel = true; dragX = mx - px; dragY = my - py; return true;
         }
         return true;
     }
 
-    @Override public boolean mouseDragged(double mouseX, double mouseY, int button, double deltaX, double deltaY) {
-        if (dragging && button == 0) {
-            panelX = Math.max(0, Math.min(width - panelW, (int)(mouseX - dragX)));
-            panelY = Math.max(0, Math.min(height - panelH, (int)(mouseY - dragY)));
+    @Override public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {
+        if (draggingPanel && button == 0) {
+            px = Math.max(0, Math.min(width - pw, (int)(mx - dragX)));
+            py = Math.max(0, Math.min(height - ph, (int)(my - dragY)));
             rebuildButtons(); return true;
         }
-        return super.mouseDragged(mouseX, mouseY, button, deltaX, deltaY);
+        if (draggingOpacity) { setOpacity(mx); return true; }
+        if (draggingBrightness) { setBrightness(mx); return true; }
+        if (draggingWidth) { setWidth(mx); return true; }
+        if (page.equals("Персонализация") && mx >= paletteX - 2 && mx <= paletteX + paletteW + 2 &&
+                my >= paletteY - 2 && my <= paletteY + paletteH + 2) { setPalette(mx, my); return true; }
+        return super.mouseDragged(mx, my, button, dx, dy);
     }
 
-    @Override public boolean mouseReleased(double mouseX, double mouseY, int button) {
-        if (button == 0 && dragging) { dragging = false; return true; }
-        return super.mouseReleased(mouseX, mouseY, button);
+    @Override public boolean mouseReleased(double mx, double my, int button) {
+        if (button == 0) {
+            draggingPanel = draggingOpacity = draggingBrightness = draggingWidth = false;
+            RpmOpsHudClient.config.save();
+            return true;
+        }
+        return super.mouseReleased(mx, my, button);
     }
 }
