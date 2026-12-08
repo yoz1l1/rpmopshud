@@ -73,31 +73,36 @@ public final class HudLayer {
 
     private static int deviceX(int width) {
         int value = RpmOpsHudClient.config.deviceX;
-        return Math.max(4, Math.min(width - W - 4, value < 0 ? width - W - MARGIN : value));
+        int scaledWidth = Math.round(W * RpmOpsHudClient.config.deviceScale);
+        return Math.max(4, Math.min(width - scaledWidth - 4, value < 0 ? width - scaledWidth - MARGIN : value));
     }
     private static int deviceY(int height) {
         int value = RpmOpsHudClient.config.deviceY;
-        return Math.max(4, Math.min(height - H - 4, value < 0 ? height - H - MARGIN : value));
+        int scaledHeight = Math.round(H * RpmOpsHudClient.config.deviceScale);
+        return Math.max(4, Math.min(height - scaledHeight - 4, value < 0 ? height - scaledHeight - MARGIN : value));
     }
 
     private static boolean beginDeviceDrag(MinecraftClient mc, double mx, double my, int button, int width, int height) {
         if (button != 0 || mc.player == null) return false;
+        float scale = RpmOpsHudClient.config.deviceScale;
         int x = deviceX(width), y = deviceY(height);
-        if (mx < x || mx > x + W || my < y || my > y + H) return false;
+        if (mx < x || mx > x + W * scale || my < y || my > y + H * scale) return false;
+        double ux = x + (mx - x) / scale;
+        double uy = y + (my - y) / scale;
         // Only the dedicated gear hitbox opens the tablet. All other panel clicks
         // are inert; the narrow top bezel remains a drag handle.
-        boolean gear = mx >= x + W - 43 && mx <= x + W - 11 && my >= y + 19 && my <= y + 49;
+        boolean gear = ux >= x + W - 43 && ux <= x + W - 11 && uy >= y + 19 && uy <= y + 49;
         if (gear) {
             mc.setScreen(new MainMenuScreen("Персонализация"));
             return true;
         }
         // Use the full upper header as a generous drag handle. The settings
         // button remains excluded; the rest of the tablet stays click-through.
-        boolean titleBar = my >= y + 3 && my <= y + 62 &&
-                !(mx >= x + W - 47 && mx <= x + W - 9 && my >= y + 17 && my <= y + 51);
+        boolean titleBar = uy >= y + 3 && uy <= y + 62 &&
+                !(ux >= x + W - 47 && ux <= x + W - 9 && uy >= y + 17 && uy <= y + 51);
         if (!titleBar) return false;
         dragging = true; moved = false; gearClick = false;
-        grabX = mx - x; grabY = my - y;
+        grabX = ux - x; grabY = uy - y;
         dragStartX = x; dragStartY = y;
         return true;
     }
@@ -133,11 +138,15 @@ public final class HudLayer {
         if (mc.player == null || mc.options.hudHidden) return;
         renderChatCalls(mc, ctx, mx, my);
         int sw = mc.getWindow().getScaledWidth(), sh = mc.getWindow().getScaledHeight();
+        HudConfig cfg = RpmOpsHudClient.config;
+        int x = deviceX(sw), y = deviceY(sh);
+        float deviceScale = cfg.deviceScale;
         if (dragging) {
             boolean down = GLFW.glfwGetMouseButton(mc.getWindow().getHandle(), GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
             if (down) {
-                int nx = Math.max(4, Math.min(sw - W - 4, (int)(mx - grabX)));
-                int ny = Math.max(4, Math.min(sh - H - 4, (int)(my - grabY)));
+                int scaledWidth = Math.round(W * deviceScale), scaledHeight = Math.round(H * deviceScale);
+                int nx = Math.max(4, Math.min(sw - scaledWidth - 4, (int)(mx - grabX * deviceScale)));
+                int ny = Math.max(4, Math.min(sh - scaledHeight - 4, (int)(my - grabY * deviceScale)));
                 if (Math.abs(nx - dragStartX) + Math.abs(ny - dragStartY) > 3) moved = true;
                 RpmOpsHudClient.config.deviceX = nx;
                 RpmOpsHudClient.config.deviceY = ny;
@@ -149,8 +158,6 @@ public final class HudLayer {
                 gearClick = false;
             }
         }
-        HudConfig cfg = RpmOpsHudClient.config;
-        int x = deviceX(sw), y = deviceY(sh);
         String profile = cfg.activeProfile == null ? "" : cfg.activeProfile.toLowerCase(java.util.Locale.ROOT);
         boolean mediaProfile = profile.contains("сми") || profile.contains("радио");
         boolean cpdProfile = profile.contains("цпд") || profile.contains("полиц");
@@ -194,7 +201,13 @@ public final class HudLayer {
                 ads > 0 ? "MEDIA  /  " + ads + " SCANNED" : factionLabel + "  /  READY";
         String islandLabel = tr.trimToWidth(islandText, 112);
         ctx.drawText(tr, islandLabel, islandX + 20, y + 7, 0xFFB8C8D8, true);
-        boolean gearHover = mx >= x + W - 43 && mx <= x + W - 11 && my >= y + 19 && my <= y + 49;
+        double uiMx = x + (mx - x) / deviceScale;
+        double uiMy = y + (my - y) / deviceScale;
+        ctx.getMatrices().push();
+        ctx.getMatrices().translate(x, y, 0);
+        ctx.getMatrices().scale(deviceScale, deviceScale, 1f);
+        ctx.getMatrices().translate(-x, -y, 0);
+        boolean gearHover = uiMx >= x + W - 43 && uiMx <= x + W - 11 && uiMy >= y + 19 && uiMy <= y + 49;
         gearHoverProgress += ((gearHover ? 1f : 0f) - gearHoverProgress) * 0.22f;
         float gearScale = 1f + gearHoverProgress * 0.055f;
         int gearX = x + W - 43, gearY = y + 19;
@@ -227,4 +240,5 @@ public final class HudLayer {
         ctx.fill(x + 18, y + 102, x + 21, y + 105, 0xFF75E6B9);
         ctx.drawText(tr, tr.trimToWidth(status, W - 52), x + 30, y + 100, 0xFF9DB3C5, false);
         // No selection outline while dragging: keep the tablet visually unchanged.
+        ctx.getMatrices().pop();
     }}
