@@ -37,7 +37,9 @@ public final class CardManager {
             CallCard c = it.next();
             switch (c.state) {
                 case ACTIVE:
-                    if (now >= c.expiresMs) it.remove();
+                    // Explicitly hidden calls stay in the internal queue until the
+                    // server confirms acceptance; ordinary visible cards still expire.
+                    if (!c.hidden && now >= c.expiresMs) it.remove();
                     break;
                 case ACCEPTING:
                     if (c.clickedAtMs > 0 && now - c.clickedAtMs > 6000) {
