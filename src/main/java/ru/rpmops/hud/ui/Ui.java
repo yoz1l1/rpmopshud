@@ -30,7 +30,7 @@ public final class Ui {
         }
 
         public boolean contains(double mx, double my) {
-            float grow = 0.15f * Math.max(0f, Math.min(1f, hoverProgress));
+            float grow = 0.10f * Math.max(0f, Math.min(1f, hoverProgress));
             double gx = w * grow, gy = h * grow;
             return mx >= x - gx && mx < x + w + gx && my >= y - gy && my < y + h + gy;
         }
@@ -81,7 +81,7 @@ public final class Ui {
         float eased = progress * progress * (3f - 2f * progress);
         int bg = !b.enabled ? 0xFF202833 : mix(b.bg, lighten(b.bg, 17), eased);
         int lift = Math.round(2f * eased);
-        float scale = 1f + 0.30f * eased;
+        float scale = 1f + 0.20f * eased;
         ctx.getMatrices().push();
         ctx.getMatrices().translate(b.x + b.w / 2f, b.y + b.h / 2f, 0);
         ctx.getMatrices().scale(scale, scale, 1f);
