@@ -218,10 +218,6 @@ public final class HudLayer {
                 blend(0xFF16263A, 0xFF304966, gearHoverProgress));
         ctx.drawText(tr, "⚙", gearX + 8, gearY + 7,
                 blend(0xFFDCE8F5, 0xFFFFFFFF, gearHoverProgress), false);
-        }
-        Ui.roundedRect(ctx, cx - 5, cy - 5, 10, 10, 5, 0xFF1A2A3D);
-        Ui.roundedRect(ctx, cx - 2, cy - 2, 4, 4, 2, 0xFF8EDBFF);
-        ctx.getMatrices().pop();
         ctx.fill(x + 14, y + 65, x + W - 14, y + 66, 0x554D6C82);
         if (mediaProfile) {
             ctx.drawText(tr, "쮶  MEDIA  /  ОБЪЯВЛЕНИЯ", x + 18, y + 76, 0xFFB4C7D7, false);
