@@ -8,6 +8,7 @@ import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.ChatScreen;
 import org.lwjgl.glfw.GLFW;
+import net.minecraft.util.math.RotationAxis;
 import ru.rpmops.hud.RpmOpsHudClient;
 import ru.rpmops.hud.ads.AdBoardPanel;
 import ru.rpmops.hud.config.HudConfig;
@@ -93,6 +94,7 @@ public final class HudLayer {
         // are inert; the narrow top bezel remains a drag handle.
         boolean gear = ux >= x + W - 43 && ux <= x + W - 11 && uy >= y + 19 && uy <= y + 49;
         if (gear) {
+            Sounds.playUiClick();
             mc.setScreen(new MainMenuScreen("Персонализация"));
             return true;
         }
@@ -179,13 +181,19 @@ public final class HudLayer {
         int panelEdge = HudConfig.rgb(cfg.menuBorderColor, 0x75859A);
         int body = (bodyAlpha << 24) | panelBg;
         ctx.getMatrices().push();
+        if (dragging && moved) {
+            float wobbleDegrees = (float) Math.sin(time * 0.045) * 0.35f;
+            ctx.getMatrices().translate(x + W / 2.0, y + H / 2.0, 0);
+            ctx.getMatrices().multiply(RotationAxis.POSITIVE_Z.rotationDegrees(wobbleDegrees));
+            ctx.getMatrices().translate(-(x + W / 2.0), -(y + H / 2.0), 0);
+        }
         ctx.getMatrices().translate(x, y, 0);
         ctx.getMatrices().scale(deviceScale, deviceScale, 1f);
         ctx.getMatrices().translate(-x, -y, 0);
         Ui.roundedRect(ctx, x - 3, y - 3, W + 6, H + 6, 21, 0x22000000);
         Ui.roundedRect(ctx, x, y, W, H, 20, body);
         Ui.roundedRect(ctx, x + 2, y + 2, W - 4, H - 4, 18, (bodyAlpha << 24) | panelBg);
-        ctx.drawBorder(x, y, W, H, (bodyAlpha << 24) | panelEdge);
+        // The chat mini-tablet intentionally has no outer contour.
         // Chat tablet shares the main menu background, border and opacity settings.
         // Render the actual skin supplied by the server's player-list entry.
         // The face and hat layers are cropped from the 64x64 skin texture (not a name-based avatar).
@@ -231,7 +239,7 @@ public final class HudLayer {
                 blend(0xFF16263A, 0xFF304966, gearHoverProgress));
         ctx.getMatrices().push();
         ctx.getMatrices().translate(gearX + 16, gearY + 15, 0);
-        ctx.getMatrices().scale(2.5f, 2.5f, 1f);
+        ctx.getMatrices().scale(2.8f, 2.8f, 1f);
         ctx.drawText(tr, "⚙", -tr.getWidth("⚙") / 2, -4,
                 blend(0xFFDCE8F5, 0xFFFFFFFF, gearHoverProgress), false);
         ctx.getMatrices().pop();
