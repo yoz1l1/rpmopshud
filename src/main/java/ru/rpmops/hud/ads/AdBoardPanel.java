@@ -72,6 +72,9 @@ public final class AdBoardPanel {
         int discovered = 0;
         if (hasBaseline) {
             for (String key : current) if (!knownAds.contains(key)) discovered++;
+        } else {
+            // The first successful scan is also useful: surface the queue already waiting.
+            discovered = current.size();
         }
         knownAds.clear();
         knownAds.addAll(current);
