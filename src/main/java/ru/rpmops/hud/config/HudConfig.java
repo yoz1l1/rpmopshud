@@ -99,6 +99,8 @@ public final class HudConfig {
         public int opacity = -1;
         public Boolean soundEnabled;
         public Boolean hideChatDuplicates;
+        public String callSound;
+        public Float soundVolume;
 
         public Profile() {}
 
@@ -139,6 +141,9 @@ public final class HudConfig {
                 if (soundEnabled == null) soundEnabled = true;
                 if (hideChatDuplicates == null) hideChatDuplicates = true;
             }
+            if (callSound == null || callSound.isBlank()) callSound = "minecraft:block.amethyst_block.chime";
+            if (soundVolume == null || Float.isNaN(soundVolume) || Float.isInfinite(soundVolume)) soundVolume = 0.8f;
+            soundVolume = Math.max(0f, Math.min(1f, soundVolume));
             // Profile values come from JSON and must be bounded just like global settings.
             maxCards = Math.max(1, Math.min(6, maxCards));
             callLifetimeSec = Math.max(30, Math.min(1800, callLifetimeSec));
@@ -258,6 +263,8 @@ public final class HudConfig {
         p.opacity = opacity;
         p.soundEnabled = soundEnabled;
         p.hideChatDuplicates = hideChatDuplicates;
+        p.callSound = callSound;
+        p.soundVolume = soundVolume;
     }
 
     // ---------------------------------------------------------------- загрузка / сохранение
