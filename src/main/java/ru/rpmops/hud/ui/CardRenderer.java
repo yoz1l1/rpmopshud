@@ -51,6 +51,10 @@ public final class CardRenderer {
     public static void draw(DrawContext ctx, TextRenderer tr, CallCard c, int x, int y, int w,
                             boolean interactive, int mx, int my, List<Ui.Btn> out, long now) {
         HudConfig cfg = RpmOpsHudClient.config;
+        // Smooth short slide-in on arrival; the same offset is used for drawing and hitboxes.
+        float enter = Math.max(0f, Math.min(1f, (now - c.createdMs) / 260f));
+        float easedEnter = 1f - (float)Math.pow(1f - enter, 3);
+        x -= Math.round((1f - easedEnter) * 18f);
         long rem = c.remainingMs(now);
         int stripe = stripeColor(c, rem, cfg);
 
