@@ -47,6 +47,7 @@ public final class HudConfig {
     // Положение компактного устройства в чате; -1 означает автоматическое размещение.
     public int deviceX = -1;
     public int deviceY = -1;
+    public float deviceScale = 1.0f;
     public String colorOk = "#3FB950";
     public String colorWarn = "#E3B341";
     public String colorDanger = "#F85149";
@@ -295,6 +296,8 @@ public final class HudConfig {
         opacity = Math.max(20, Math.min(100, opacity));
         deviceX = Math.max(-1, Math.min(10000, deviceX));
         deviceY = Math.max(-1, Math.min(10000, deviceY));
+        if (Float.isNaN(deviceScale) || Float.isInfinite(deviceScale)) deviceScale = 1.0f;
+        deviceScale = Math.max(0.70f, Math.min(1.40f, deviceScale));
         cardWidth = Math.max(150, Math.min(320, cardWidth));
         soundVolume = Math.max(0f, Math.min(1f, soundVolume));
         adEditChatDelayTicks = Math.max(1, Math.min(60, adEditChatDelayTicks));
