@@ -11,6 +11,7 @@ import org.lwjgl.glfw.GLFW;
 import ru.rpmops.hud.RpmOpsHudClient;
 import ru.rpmops.hud.ads.AdBoardPanel;
 import ru.rpmops.hud.config.HudConfig;
+import ru.rpmops.hud.core.Sounds;
 import ru.rpmops.hud.model.CallCard;
 
 import java.util.List;
@@ -108,6 +109,7 @@ public final class HudLayer {
         if (button != 0) return false;
         for (Ui.Btn btn : chatCallButtons) {
             if (btn.enabled && btn.contains(mx, my)) {
+                Sounds.playUiClick();
                 if (btn.action != null) btn.action.run();
                 return true;
             }
@@ -123,7 +125,7 @@ public final class HudLayer {
         TextRenderer tr = mc.textRenderer;
         int x = 8;
         int y = 8;
-        int width = Math.max(210, RpmOpsHudClient.config.cardWidth);
+        int width = Math.max(270, RpmOpsHudClient.config.cardWidth);
         long now = System.currentTimeMillis();
         for (CallCard card : calls) {
             CardRenderer.draw(ctx, tr, card, x, y, width, true,
@@ -190,11 +192,11 @@ public final class HudLayer {
             var playerEntry = mc.getNetworkHandler().getPlayerListEntry(mc.player.getUuid());
             if (playerEntry != null) {
                 var skinTexture = playerEntry.getSkinTextures().texture();
-                ctx.drawTexture(skinTexture, avatarX, avatarY, 8.0f, 8.0f,
-                        avatarSize, avatarSize, 64, 64);
-                // Hat / outer-head layer, preserving overlays and accessories from the skin.
-                ctx.drawTexture(skinTexture, avatarX, avatarY, 40.0f, 8.0f,
-                        avatarSize, avatarSize, 64, 64);
+                // Crop only the 8x8 face tile and the matching hat overlay.
+                ctx.drawTexture(skinTexture, avatarX, avatarY, 0, 8.0f, 8.0f,
+                        avatarSize, avatarSize, 8, 8, 64, 64);
+                ctx.drawTexture(skinTexture, avatarX, avatarY, 0, 40.0f, 8.0f,
+                        avatarSize, avatarSize, 8, 8, 64, 64);
             }
         }
         ctx.drawText(tr, "RPM OPS", x + 58, y + 29, 0xFFF2F6FC, true);
@@ -222,8 +224,12 @@ public final class HudLayer {
                 blend(0x001A2B40, 0x665B8FE0, gearHoverProgress));
         Ui.roundedRect(ctx, gearX, gearY, 32, 30, 10,
                 blend(0xFF16263A, 0xFF304966, gearHoverProgress));
-        ctx.drawText(tr, "⚙", gearX + 8, gearY + 7,
+        ctx.getMatrices().push();
+        ctx.getMatrices().translate(gearX + 16, gearY + 15, 0);
+        ctx.getMatrices().scale(2.5f, 2.5f, 1f);
+        ctx.drawText(tr, "⚙", -tr.getWidth("⚙") / 2, -4,
                 blend(0xFFDCE8F5, 0xFFFFFFFF, gearHoverProgress), false);
+        ctx.getMatrices().pop();
         ctx.fill(x + 14, y + 65, x + W - 14, y + 66, 0x554D6C82);
         if (mediaProfile) {
             ctx.drawText(tr, "쮶  MEDIA  /  ОБЪЯВЛЕНИЯ", x + 18, y + 76, 0xFFB4C7D7, false);
