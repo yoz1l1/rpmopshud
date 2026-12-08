@@ -55,9 +55,6 @@ public final class MainMenuScreen extends Screen {
             "minecraft:entity.player.levelup",
             "minecraft:entity.experience_orb.pickup",
             "minecraft:entity.item.pickup",
-            "minecraft:entity.allay.ambient_with_item",
-            "minecraft:entity.villager.yes",
-            "minecraft:block.beacon.activate",
             "minecraft:block.conduit.activate",
             "minecraft:block.note_block.iron_xylophone",
             "minecraft:block.note_block.xylophone",
@@ -70,7 +67,7 @@ public final class MainMenuScreen extends Screen {
     private static final String[] CALL_SOUND_LABELS = {
             "Кристальный звон", "Мягкий пинг", "Чёткий сигнал", "Колокольчик",
             "Спокойная нота", "Короткий бит", "Колокол", "Яркое уведомление", "Сфера опыта",
-            "Подбор предмета", "Аллей", "Житель", "Маяк", "Морской проводник",
+            "Подбор предмета", "Морской проводник",
             "Железный ксилофон", "Ксилофон", "Гитара", "Флейта", "Коровий колокольчик",
             "Диджериду", "Банджо"
     };
@@ -138,6 +135,7 @@ public final class MainMenuScreen extends Screen {
                 }
             }
         } else if (page.equals("Объявления")) {
+            y = py + 190;
             List<ru.rpmops.hud.ads.AdEntry> ads = ru.rpmops.hud.ads.AdBoardPanel.cachedEntries();
             add(x, y, w, "ОЧЕРЕДЬ ОБЪЯВЛЕНИЙ  ·  " + ads.size(), 0xFF1D3544, () -> {});
             y += 44;
@@ -305,8 +303,7 @@ public final class MainMenuScreen extends Screen {
         ctx.drawText(textRenderer, page.toUpperCase(Locale.ROOT), px + 34, py + 151, tint(a, 255), true);
         if (page.equals("Персонализация")) renderPersonalization(ctx, mx, my);
         else if (page.equals("Объявления")) {
-            ctx.drawText(textRenderer, "Очередь берётся из серверного меню объявлений.", px + 34, py + 190, 0xFF8FA1B5, false);
-            ctx.drawText(textRenderer, "Мод обновляет кэш, когда ты сам открываешь /ad edit.", px + 34, py + 208, 0xFF8FA1B5, false);
+            ctx.drawText(textRenderer, "Кэш обновляется при ручном открытии /ad edit.", px + 34, py + 171, 0xFF8FA1B5, false);
         }
         else if (page.equals("Профили")) renderProfiles(ctx, mx, my);
         else if (page.equals("Руководство")) renderGuide(ctx);
