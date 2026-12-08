@@ -81,7 +81,7 @@ public final class Ui {
         float eased = progress * progress * (3f - 2f * progress);
         int bg = !b.enabled ? 0xFF202833 : mix(b.bg, lighten(b.bg, 17), eased);
         int lift = Math.round(2f * eased);
-        float scale = 1f + 0.08f * eased;
+        float scale = 1f + 0.02f * eased;
         ctx.getMatrices().push();
         ctx.getMatrices().translate(b.x + b.w / 2f, b.y + b.h / 2f, 0);
         ctx.getMatrices().scale(scale, scale, 1f);
