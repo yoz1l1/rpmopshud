@@ -99,12 +99,8 @@ public final class RpmOpsHudClient implements ClientModInitializer {
         config.activeProfile = selected.name;
         config.maxCards = selected.maxCards;
         config.callLifetimeSec = selected.callLifetimeSec;
-        config.cardWidth = selected.cardWidth;
-        config.opacity = selected.opacity;
-        config.soundEnabled = Boolean.TRUE.equals(selected.soundEnabled);
+        // Appearance and sound preferences are global: changing the work profile must not reset personalization.
         config.hideChatDuplicates = Boolean.TRUE.equals(selected.hideChatDuplicates);
-        config.callSound = selected.callSound;
-        config.soundVolume = selected.soundVolume == null ? 0.8f : selected.soundVolume;
         config.save();
         toast("Профиль «" + selected.name + "» установлен");
     }
