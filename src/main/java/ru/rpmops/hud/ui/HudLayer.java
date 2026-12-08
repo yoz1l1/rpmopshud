@@ -26,6 +26,8 @@ public final class HudLayer {
     private static int dragStartX, dragStartY;
     private static float gearHoverProgress;
     private static final List<Ui.Btn> chatCallButtons = new ArrayList<>();
+    private static final List<CallCard> hudCallCards = new ArrayList<>(6);
+    private static final List<CallCard> chatCallCards = new ArrayList<>(6);
 
     public static void register() {
         HudRenderCallback.EVENT.register((ctx, tickDelta) -> render(ctx));
@@ -49,10 +51,10 @@ public final class HudLayer {
             return;
         }
         long now = System.currentTimeMillis();
-        List<CallCard> list = RpmOpsHudClient.CARDS.visible();
-        if (list.isEmpty()) return;
+        RpmOpsHudClient.CARDS.visibleInto(hudCallCards);
+        if (hudCallCards.isEmpty()) return;
         int x = cfg.hudX, y = cfg.hudY;
-        for (CallCard c : list) {
+        for (CallCard c : hudCallCards) {
             CardRenderer.draw(ctx, tr, c, x, y, cfg.cardWidth, false, 0, 0, null, now);
             y += CardRenderer.H + CardRenderer.GAP;
         }
@@ -120,14 +122,14 @@ public final class HudLayer {
     private static void renderChatCalls(MinecraftClient mc, DrawContext ctx, double mx, double my) {
         chatCallButtons.clear();
         if (RpmOpsHudClient.config.dnd) return;
-        List<CallCard> calls = RpmOpsHudClient.CARDS.visible();
-        if (calls.isEmpty()) return;
+        RpmOpsHudClient.CARDS.visibleInto(chatCallCards);
+        if (chatCallCards.isEmpty()) return;
         TextRenderer tr = mc.textRenderer;
         int x = 8;
         int y = 8;
         int width = Math.max(270, RpmOpsHudClient.config.cardWidth);
         long now = System.currentTimeMillis();
-        for (CallCard card : calls) {
+        for (CallCard card : chatCallCards) {
             CardRenderer.draw(ctx, tr, card, x, y, width, true,
                     (int) mx, (int) my, chatCallButtons, now);
             y += CardRenderer.H + CardRenderer.GAP;
