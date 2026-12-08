@@ -84,15 +84,15 @@ public final class AdRules {
 
         boolean buySell = low.startsWith("продам") || low.startsWith("куплю")
                 || low.startsWith("обменяю") || low.startsWith("сдам") || low.startsWith("сниму");
-        if (buySell && !(low.contains("звонить по номеру ниже")
-                || low.contains("писать sms по номеру ниже")
-                || low.contains("звонить/писать sms по номеру ниже")
-                || low.contains("писать смс по номеру ниже")
-                || low.contains("звонить/писать смс по номеру ниже"))) {
+        if (buySell && !(low.endsWith("звонить по номеру ниже.")
+                || low.endsWith("писать sms по номеру ниже.")
+                || low.endsWith("звонить/писать sms по номеру ниже.")
+                || low.endsWith("писать смс по номеру ниже.")
+                || low.endsWith("звонить/писать смс по номеру ниже."))) {
             out.add(new Issue(false, "Для купли/продажи добавь утверждённую фразу связи"));
         }
         if ((low.contains("бизнес") || low.contains("мероприят") || low.contains("событи"))
-                && !low.contains("за подробностями обращаться по номеру ниже")) {
+                && !low.endsWith("за подробностями обращаться по номеру ниже.")) {
             out.add(new Issue(false, "Для рекламы бизнеса или события нужна финальная фраза о подробностях"));
         }
         if (low.contains("адрес") && !plain.contains("\"") && !plain.contains("«"))
