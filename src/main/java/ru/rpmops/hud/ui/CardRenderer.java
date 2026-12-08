@@ -97,8 +97,9 @@ public final class CardRenderer {
 
         if (live) {
             float f = Math.min(1f, rem / (float) c.lifetimeMs());
-            Ui.roundedRect(ctx, x + 7, y + H - 4, w - 14, 2, 1, 0x40FFFFFF);
-            Ui.roundedRect(ctx, x + 7, y + H - 4, Math.max(0, (int) ((w - 14) * f)), 2, 1, Ui.solid(stripe));
+            int progressY = interactive ? y + 41 : y + H - 4;
+            Ui.roundedRect(ctx, x + 7, progressY, w - 14, 2, 1, 0x40FFFFFF);
+            Ui.roundedRect(ctx, x + 7, progressY, Math.max(0, (int) ((w - 14) * f)), 2, 1, Ui.solid(stripe));
         }
 
         if (interactive && c.state == State.ACTIVE && out != null) {
