@@ -52,26 +52,12 @@ public final class AdBoardPanel {
      * Quietly requests /ad edit while the media profile is active. The server only
      * exposes the queue through this menu; it is read and closed before rendering.
      */
+    /**
+     * No background /ad edit polling: the server exposes the queue only through
+     * its handled menu. The cache is refreshed when the player opens that menu.
+     */
     public static void tick(MinecraftClient mc) {
-        if (mc.player == null || mc.getNetworkHandler() == null) {
-            silentScanRequested = false;
-            return;
-        }
-        long now = System.currentTimeMillis();
-        if (silentScanRequested) {
-            if (now - silentScanStartedAt > 8_000L) silentScanRequested = false;
-            return;
-        }
-        String profile = RpmOpsHudClient.config.activeProfile == null ? ""
-                : RpmOpsHudClient.config.activeProfile.toLowerCase(java.util.Locale.ROOT);
-        if (!profile.contains("сми") && !profile.contains("радио")) return;
-        if (mc.currentScreen != null || mc.player.currentScreenHandler != mc.player.playerScreenHandler) return;
-        if (now - lastSilentScanAt < SILENT_SCAN_INTERVAL_MS) return;
-
-        lastSilentScanAt = now;
-        silentScanStartedAt = now;
-        silentScanRequested = true;
-        mc.getNetworkHandler().sendChatCommand("ad edit");
+        // Intentionally passive. Never send commands or open menus on the player's behalf.
     }
 
     public static void register() {
