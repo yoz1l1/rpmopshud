@@ -133,11 +133,17 @@ public final class CardManager {
 
     public List<CallCard> visible() {
         List<CallCard> out = new ArrayList<>();
+        visibleInto(out);
+        return out;
+    }
+
+    /** Fills a caller-owned list to avoid allocating a new snapshot on every HUD frame. */
+    public void visibleInto(List<CallCard> out) {
+        out.clear();
         int max = Math.max(1, RpmOpsHudClient.config.maxCards);
         for (CallCard c : cards) {
             if (!c.hidden && isForActiveProfile(c.faction) && out.size() < max) out.add(c);
         }
-        return out;
     }
 
     /** Active calls for the database view; local HUD hiding never removes a call here. */
@@ -153,7 +159,8 @@ public final class CardManager {
     public int overflow() {
         int total = 0;
         for (CallCard c : cards) if (!c.hidden && isForActiveProfile(c.faction)) total++;
-        return Math.max(0, total - visible().size());
+        int max = Math.max(1, RpmOpsHudClient.config.maxCards);
+        return Math.max(0, total - max);
     }
 
     /** Drop server-specific cards when the client disconnects. */
