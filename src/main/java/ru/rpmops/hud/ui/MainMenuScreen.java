@@ -23,6 +23,7 @@ public final class MainMenuScreen extends Screen {
     private String profileNotice = "";
     private double guideScroll, guideScrollTarget;
     private final List<Ui.Btn> buttons = new ArrayList<>();
+    private final java.util.Map<String, Float> tabHover = new java.util.HashMap<>();
     private int paletteX, paletteY, paletteW, paletteH;
     private int opacityX, opacityY, opacityW;
     private int brightnessX, brightnessY, brightnessW;
@@ -115,21 +116,23 @@ public final class MainMenuScreen extends Screen {
             // Animated three-card profile carousel is rendered independently.
         } else if (page.equals("Персонализация")) {
             HudConfig c = RpmOpsHudClient.config;
-            addSized(px + 169, py + 168, 48, 22, "АКЦЕНТ", paletteTarget.equals("accent") ? 0xFF35536A : 0xFF202D40,
+            addSized(px + 169, py + 158, 48, 22, "АКЦЕНТ", paletteTarget.equals("accent") ? 0xFF35536A : 0xFF202D40,
                     () -> { paletteTarget = "accent"; rebuildButtons(); });
-            addSized(px + 220, py + 168, 42, 22, "ФОН", paletteTarget.equals("background") ? 0xFF35536A : 0xFF202D40,
+            addSized(px + 220, py + 158, 42, 22, "ФОН", paletteTarget.equals("background") ? 0xFF35536A : 0xFF202D40,
                     () -> { paletteTarget = "background"; rebuildButtons(); });
-            addSized(px + 265, py + 168, 48, 22, "КРАЙ", paletteTarget.equals("border") ? 0xFF35536A : 0xFF202D40,
+            addSized(px + 265, py + 158, 48, 22, "КРАЙ", paletteTarget.equals("border") ? 0xFF35536A : 0xFF202D40,
                     () -> { paletteTarget = "border"; rebuildButtons(); });
             int sx = rightColumnX(), sw = rightColumnW();
-            addSized(sx, py + 326, Math.max(70, sw - 42), 30,
+            addSized(sx, py + 322, Math.max(70, sw - 42), 28,
                     "ЗВУК УВЕДОМЛЕНИЙ: " + (c.soundEnabled ? "ВКЛ" : "ВЫКЛ"),
                     0xFF202D40, () -> { c.soundEnabled = !c.soundEnabled; c.storeActiveProfileSettings(); c.save(); rebuildButtons(); });
-            addSized(sx + sw - 36, py + 326, 36, 30, "♪", 0xFF263B52,
+            addSized(sx + sw - 36, py + 322, 36, 28, "♪", 0xFF263B52,
                     () -> Sounds.preview(c.callSound));
-            addSized(sx, py + 362, sw, 30, "МЕЛОДИЯ: " + callSoundLabel(c.callSound) + "   ›",
+            addSized(sx, py + 356, sw, 28, "МЕЛОДИЯ УВЕДОМЛЕНИЙ: " + callSoundLabel(c.callSound) + "   ›",
                     0xFF202D40, () -> cycleCallSound());
-            addSized(sx, py + 398, sw, 30,
+            addSized(sx, py + 390, sw, 28, "ЗВУК КНОПОК МЕНЮ: " + callSoundLabel(c.menuClickSound) + "   ›",
+                    0xFF263B52, () -> cycleMenuClickSound());
+            addSized(sx, py + 424, sw, 24,
                     "ДУБЛИ В ЧАТЕ: " + (c.hideChatDuplicates ? "СКРЫВАТЬ" : "ПОКАЗЫВАТЬ"),
                     0xFF202D40, () -> { c.hideChatDuplicates = !c.hideChatDuplicates; c.storeActiveProfileSettings(); c.save(); rebuildButtons(); });
             int resetW = Math.min(250, Math.max(150, (pw - 90) / 2));
@@ -166,6 +169,18 @@ public final class MainMenuScreen extends Screen {
         c.storeActiveProfileSettings();
         c.save();
         Sounds.preview(c.callSound);
+        rebuildButtons();
+    }
+
+    private void cycleMenuClickSound() {
+        HudConfig c = RpmOpsHudClient.config;
+        int current = 0;
+        for (int i = 0; i < CALL_SOUNDS.length; i++) {
+            if (CALL_SOUNDS[i].equals(c.menuClickSound)) { current = i; break; }
+        }
+        c.menuClickSound = CALL_SOUNDS[(current + 1) % CALL_SOUNDS.length];
+        c.save();
+        Sounds.preview(c.menuClickSound);
         rebuildButtons();
     }
     private int rightColumnX() { return px + pw / 2 + 12; }
@@ -221,11 +236,23 @@ public final class MainMenuScreen extends Screen {
         int ty = py + 91;
         for (String tab : TABS) {
             int tw = Math.max(76, textRenderer.getWidth(tab) + 22);
+            boolean hover = mx >= tx - tw * 0.10 && mx <= tx + tw * 1.10 &&
+                    my >= ty - 3.4 && my <= ty + 37.4;
+            float target = hover ? 1f : 0f;
+            float progress = tabHover.getOrDefault(tab, 0f);
+            progress += (target - progress) * Math.min(1f, 0.10f + delta * 0.34f);
+            tabHover.put(tab, progress);
+            float eased = progress * progress * (3f - 2f * progress);
+            float scale = 1f + 0.20f * eased;
             boolean selected = page.equals(tab);
-            boolean hover = mx >= tx && mx <= tx + tw && my >= ty && my <= ty + 34;
+            ctx.getMatrices().push();
+            ctx.getMatrices().translate(tx + tw / 2f, ty + 17f, 0);
+            ctx.getMatrices().scale(scale, scale, 1f);
+            ctx.getMatrices().translate(-(tx + tw / 2f), -(ty + 17f), 0);
             Ui.roundedRect(ctx, tx, ty, tw, 34, 9, selected ? tint(a, 65) : hover ? 0xFF2A384A : 0xFF182433);
             if (selected) Ui.roundedRect(ctx, tx + 10, ty + 30, tw - 20, 3, 2, tint(a, 230));
             ctx.drawText(textRenderer, tab, tx + 11, ty + 12, selected ? 0xFFFFFFFF : 0xFF9EADBF, false);
+            ctx.getMatrices().pop();
             tx += tw + 7;
         }
 
@@ -548,10 +575,10 @@ public final class MainMenuScreen extends Screen {
         int tx = px + 28, ty = py + 91;
         for (String tab : TABS) {
             int tw = Math.max(76, textRenderer.getWidth(tab) + 22);
-            if (mx >= tx && mx <= tx + tw && my >= ty && my <= ty + 34) { Sounds.playUiClick(); setPage(tab); return true; }
+            if (mx >= tx - tw * 0.10 && mx <= tx + tw * 1.10 && my >= ty - 3.4 && my <= ty + 37.4) { Sounds.playUiClick(); setPage(tab); return true; }
             tx += tw + 7;
         }
-        if (page.equals("Профили") && clickProfile(mx, my)) return true;
+        if (page.equals("Профили") && clickProfile(mx, my)) { Sounds.playUiClick(); return true; }
         if (page.equals("Персонализация")) {
             if (mx >= paletteX && mx <= paletteX + paletteW && my >= paletteY && my <= paletteY + paletteH) {
                 setPalette(mx, my); return true;
