@@ -58,6 +58,7 @@ public final class HudConfig {
     public boolean soundEnabled = true;
     public String callSound = "minecraft:entity.experience_orb.pickup";
     public String menuClickSound = "minecraft:block.note_block.pling";
+    public boolean menuClickSoundEnabled = true;
     public float soundVolume = 0.8f;
 
     // --- сервер ---
@@ -151,7 +152,7 @@ public final class HudConfig {
             maxCards = Math.max(1, Math.min(6, maxCards));
             callLifetimeSec = Math.max(30, Math.min(1800, callLifetimeSec));
             cardWidth = Math.max(150, Math.min(320, cardWidth));
-            opacity = Math.max(20, Math.min(100, opacity));
+            opacity = Math.max(0, Math.min(100, opacity));
         }
     }
 
