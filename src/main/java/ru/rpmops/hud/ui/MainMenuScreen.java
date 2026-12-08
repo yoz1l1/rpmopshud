@@ -263,7 +263,7 @@ public final class MainMenuScreen extends Screen {
 
         int tx = px + 28;
         int ty = py + 91;
-        for (String tab : TABS) {
+        for (String tab : tabs()) {
             int tw = Math.max(76, textRenderer.getWidth(tab) + 22);
             boolean hover = mx >= tx - tw * 0.10 && mx <= tx + tw * 1.10 &&
                     my >= ty - 3.4 && my <= ty + 37.4;
@@ -609,7 +609,7 @@ public final class MainMenuScreen extends Screen {
     @Override public boolean mouseClicked(double mx, double my, int button) {
         if (button != 0) return super.mouseClicked(mx, my, button);
         int tx = px + 28, ty = py + 91;
-        for (String tab : TABS) {
+        for (String tab : tabs()) {
             int tw = Math.max(76, textRenderer.getWidth(tab) + 22);
             if (mx >= tx - tw * 0.10 && mx <= tx + tw * 1.10 && my >= ty - 3.4 && my <= ty + 37.4) { Sounds.playUiClick(); setPage(tab); return true; }
             tx += tw + 7;
