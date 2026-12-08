@@ -57,6 +57,7 @@ public final class HudConfig {
     // --- звук ---
     public boolean soundEnabled = true;
     public String callSound = "minecraft:entity.experience_orb.pickup";
+    public String menuClickSound = "minecraft:block.note_block.pling";
     public float soundVolume = 0.8f;
 
     // --- сервер ---
@@ -337,6 +338,7 @@ public final class HudConfig {
         if (callsMenuTitle == null || callsMenuTitle.isBlank()) callsMenuTitle = "Вызовы";
         if (adMenuTitle == null || adMenuTitle.isBlank()) adMenuTitle = "Доска объявлений";
         if (callSound == null || callSound.isBlank()) callSound = "minecraft:entity.experience_orb.pickup";
+        if (menuClickSound == null || menuClickSound.isBlank()) menuClickSound = "minecraft:block.note_block.pling";
         accentHue = clamp01(accentHue, 0.61f);
         accentSaturation = clamp01(accentSaturation, 0.52f);
         accentBrightness = clamp01(accentBrightness, 1.0f);
