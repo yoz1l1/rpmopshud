@@ -21,6 +21,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
+import java.util.HashSet;
 import java.util.WeakHashMap;
 
 /**
@@ -42,22 +43,71 @@ public final class AdBoardPanel {
     private static boolean silentScanRequested;
     private static long silentScanStartedAt;
     private static long lastSilentScanAt;
+    private static long silentScanDeadline;
     private static final long SILENT_SCAN_INTERVAL_MS = 30_000L;
+    private static final Set<String> knownAds = new HashSet<>();
+    private static boolean hasBaseline;
+    private static int newAdsCount;
+
+    public static boolean hasNewAds() { return newAdsCount > 0; }
+    public static int newAdsCount() { return newAdsCount; }
+
+    /** Opens the server board from the player's chat interaction. */
+    public static void openFromChat(MinecraftClient mc) {
+        if (mc == null || mc.player == null || mc.getNetworkHandler() == null) return;
+        newAdsCount = 0;
+        mc.getNetworkHandler().sendChatCommand("ad edit");
+        mc.setScreen(null);
+    }
+
+    private static boolean isMediaProfile() {
+        String profile = RpmOpsHudClient.config.activeProfile == null ? ""
+                : RpmOpsHudClient.config.activeProfile.toLowerCase(java.util.Locale.ROOT);
+        return profile.contains("сми") || profile.contains("радио");
+    }
+
+    private static void publishSnapshot(List<AdEntry> list) {
+        Set<String> current = new HashSet<>();
+        for (AdEntry e : list) current.add(e.author + "\u0000" + e.text);
+        int discovered = 0;
+        if (hasBaseline) {
+            for (String key : current) if (!knownAds.contains(key)) discovered++;
+        }
+        knownAds.clear();
+        knownAds.addAll(current);
+        hasBaseline = true;
+        entries = list;
+        if (discovered > 0) {
+            newAdsCount = Math.min(99, newAdsCount + discovered);
+            RpmOpsHudClient.toast("СМИ: обнаружено новых объявлений — " + discovered);
+        }
+    }
 
     /** Последнее количество объявлений, считанное из серверной очереди. */
     public static int cachedCount() { return entries.size(); }
     public static List<AdEntry> cachedEntries() { return new ArrayList<>(entries); }
 
     /**
-     * Quietly requests /ad edit while the media profile is active. The server only
-     * exposes the queue through this menu; it is read and closed before rendering.
-     */
-    /**
-     * No background /ad edit polling: the server exposes the queue only through
-     * its handled menu. The cache is refreshed when the player opens that menu.
+     * Poll the server queue only while the media profile is active and no other
+     * screen is in use. The temporary handled menu is captured and closed by the screen hook.
      */
     public static void tick(MinecraftClient mc) {
-        // Intentionally passive. Never send commands or open menus on the player's behalf.
+        if (mc.player == null || mc.getNetworkHandler() == null) {
+            silentScanRequested = false;
+            return;
+        }
+        long now = System.currentTimeMillis();
+        if (silentScanRequested) {
+            if (now > silentScanDeadline) silentScanRequested = false;
+            else return;
+        }
+        if (!isMediaProfile()) return;
+        if (now - lastSilentScanAt < SILENT_SCAN_INTERVAL_MS) return;
+        if (mc.currentScreen != null || mc.player.currentScreenHandler != mc.player.playerScreenHandler) return;
+        lastSilentScanAt = now;
+        silentScanDeadline = now + 8_000L;
+        silentScanRequested = true;
+        mc.getNetworkHandler().sendChatCommand("ad edit");
     }
 
     public static void register() {
@@ -109,7 +159,7 @@ public final class AdBoardPanel {
             AdEntry e = AdEntry.parse(s.id, ItemText.tooltip(mc, st));
             if (e != null) list.add(e);
         }
-        entries = list;
+        publishSnapshot(list);
     }
 
     private static boolean confirming(int slot, int act, long now) {
