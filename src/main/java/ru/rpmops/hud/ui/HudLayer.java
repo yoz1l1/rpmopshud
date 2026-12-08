@@ -180,13 +180,23 @@ public final class HudLayer {
         Ui.roundedRect(ctx, x, y, W, H, 20, body);
         Ui.roundedRect(ctx, x + 2, y + 2, W - 4, H - 4, 18, (bodyAlpha << 24) | 0x111D2B);
         // No panel outline: the tablet stays clean while the player drags it.
-        Ui.roundedRect(ctx, x + 14, y + 23, 34, 34, 10, 0xFF111F31);
-        Ui.roundedRect(ctx, x + 14, y + 23, 34, 3, 2, 0xFF000000 | accent);
-        ctx.drawBorder(x + 14, y + 23, 34, 34, 0x885B7894);
-        // Small 16x16 sketchbook glyph from the server pack; avoid the oversized 256px panel glyphs.
-        Ui.roundedRect(ctx, x + 19, y + 27, 24, 25, 6, 0xFF0B1727);
-        ctx.drawText(tr, "쮶", x + 23, y + 31, 0xFFE6F7FF, false);
-        Ui.roundedRect(ctx, x + 37, y + 26, 6, 6, 3, 0xFF55D8FF);
+        // Render the actual skin supplied by the server's player-list entry.
+        // The face and hat layers are cropped from the 64x64 skin texture (not a name-based avatar).
+        int avatarX = x + 16, avatarY = y + 25, avatarSize = 30;
+        Ui.roundedRect(ctx, avatarX - 2, avatarY - 2, avatarSize + 4, avatarSize + 4, 9, 0xFF111F31);
+        Ui.roundedRect(ctx, avatarX - 2, avatarY - 2, avatarSize + 4, 2, 1, 0xFF000000 | accent);
+        ctx.drawBorder(avatarX - 2, avatarY - 2, avatarSize + 4, avatarSize + 4, 0x885B7894);
+        if (mc.getNetworkHandler() != null) {
+            var playerEntry = mc.getNetworkHandler().getPlayerListEntry(mc.player.getUuid());
+            if (playerEntry != null) {
+                var skinTexture = playerEntry.getSkinTexture();
+                ctx.drawTexture(skinTexture, avatarX, avatarY, 8.0f, 8.0f,
+                        avatarSize, avatarSize, 64, 64);
+                // Hat / outer-head layer, preserving overlays and accessories from the skin.
+                ctx.drawTexture(skinTexture, avatarX, avatarY, 40.0f, 8.0f,
+                        avatarSize, avatarSize, 64, 64);
+            }
+        }
         ctx.drawText(tr, "RPM OPS", x + 58, y + 29, 0xFFF2F6FC, true);
         ctx.drawText(tr, "DISPATCH  /  LIVE MONITOR", x + 58, y + 43, 0xFF91A6BD, false);
         // Dynamic Island doubles as a compact live-status display.
