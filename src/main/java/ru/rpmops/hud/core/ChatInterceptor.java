@@ -12,6 +12,7 @@ import java.util.regex.Pattern;
 public final class ChatInterceptor {
     private static final Pattern FORMATTING = Pattern.compile("(?i)§[0-9A-FK-ORX]");
     private static final Pattern INVISIBLE = Pattern.compile("[\\u200B-\\u200F\\uFEFF]");
+    private static final Pattern ACCEPTED_CALLER = Pattern.compile("(?iu)вызов\\s+игрока\\s+(.+?)\\s*[.!?,;:]*\\s*$");
 
     private ChatInterceptor() {}
 
@@ -42,12 +43,22 @@ public final class ChatInterceptor {
             return true; // Call announcements must remain visible in the vanilla chat.
         }
 
-        Matcher accepted = cfg.acceptedRe().matcher(raw);
+        // Server formats both self and other-player acceptance as:
+        // "Вы приняли вызов игрока <caller>" / "<employee> принял вызов игрока <caller>".
+        // Match the caller (the person who requested help), not the employee who accepted.
+        String lower = normalized.toLowerCase(java.util.Locale.ROOT);
+        if (lower.contains("принял вызов") || lower.contains("приняли вызов")) {
+            Matcher acceptedCaller = ACCEPTED_CALLER.matcher(normalized);
+            if (acceptedCaller.find()) {
+                RpmOpsHudClient.CARDS.onAcceptedCaller(acceptedCaller.group(1).trim());
+                return true; // Keep acceptance messages visible in chat as well.
+            }
+        }
+
+        // Backward compatibility for servers using the older faction-prefixed format.
+        Matcher accepted = cfg.acceptedRe().matcher(normalized);
         if (accepted.find()) {
-            RpmOpsHudClient.CARDS.onAccepted(
-                    accepted.group(1).trim(),
-                    accepted.group(2).trim());
-            return !cfg.hideAcceptedMessages;
+            RpmOpsHudClient.CARDS.onAcceptedCaller(accepted.group(2).trim());
         }
         return true;
     }
