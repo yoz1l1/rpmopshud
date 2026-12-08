@@ -119,6 +119,9 @@ public final class MainMenuScreen extends Screen {
                     y += 42;
                 }
             }
+        } else if (page.equals("Объявления")) {
+            add(x, y, w, "ОЧЕРЕДЬ ОБЪЯВЛЕНИЙ СЕРВЕРА", 0xFF1D3544, () -> {});
+            add(x, y + 44, w, "ПРОВЕРКА И ОБРАБОТКА ЧЕРЕЗ /ad edit", 0xFF202D40, () -> {});
         } else if (page.equals("Профили")) {
             // Animated three-card profile carousel is rendered independently.
         } else if (page.equals("Персонализация")) {
@@ -204,7 +207,7 @@ public final class MainMenuScreen extends Screen {
             buttons.get(0).bg = RpmOpsHudClient.config.dnd ? 0xFF1E594D : 0xFF202D40;
         }
         float openT = Math.min(1f, (System.currentTimeMillis() - openedAt) / 260f);
-        float openEase = 1f - (float)Math.pow(1f - openT, 3);
+        float openEase = 1f - (float)Math.pow(1f - openT, 4);
         float entranceScale = 0.965f + 0.035f * openEase;
         ctx.getMatrices().push();
         ctx.getMatrices().translate(width / 2.0, height / 2.0, 0);
@@ -212,13 +215,13 @@ public final class MainMenuScreen extends Screen {
         ctx.getMatrices().translate(-width / 2.0, -height / 2.0, 0);
         // Floating tablet body, layered glass and a restrained edge glow.
         Ui.roundedRect(ctx, px - 5, py - 5, pw + 10, ph + 10, 24, 0x55000000);
-        int glassAlpha = 105 + RpmOpsHudClient.config.opacity * 150 / 100;
+        int glassAlpha = Math.max(0, Math.min(100, RpmOpsHudClient.config.opacity)) * 255 / 100;
         int menuBg = HudConfig.rgb(RpmOpsHudClient.config.menuBackgroundColor, 0x0A101B);
         int menuEdge = HudConfig.rgb(RpmOpsHudClient.config.menuBorderColor, 0x75859A);
         Ui.roundedRect(ctx, px, py, pw, ph, 22, (glassAlpha << 24) | menuBg);
         Ui.roundedRect(ctx, px + 2, py + 2, pw - 4, ph - 4, 20, (glassAlpha << 24) | mixColor(menuBg, 0x172638, 0.35f));
         ctx.drawBorder(px + 14, py + 1, pw - 28, ph - 2, 0xCC000000 | menuEdge);
-        Ui.roundedRect(ctx, px + 18, py + 18, pw - 36, 56, 14, 0xAA080D15);
+        Ui.roundedRect(ctx, px + 18, py + 18, pw - 36, 56, 14, tint(0x080D15, Math.max(0, Math.min(100, RpmOpsHudClient.config.opacity)) * 220 / 100));
         ctx.fill(px + 28, py + 2, px + pw - 28, py + 4, tint(a, 210));
         // Dynamic Island reflects the current workspace and live queue state.
         int islandW = 156;
@@ -247,7 +250,7 @@ public final class MainMenuScreen extends Screen {
                     my >= ty - 3.4 && my <= ty + 37.4;
             float target = hover ? 1f : 0f;
             float progress = tabHover.getOrDefault(tab, 0f);
-            progress += (target - progress) * Math.min(1f, 0.10f + delta * 0.34f);
+            progress += (target - progress) * (1f - (float)Math.pow(0.78f, Math.max(0.01f, delta)));
             tabHover.put(tab, progress);
             float eased = progress * progress * (3f - 2f * progress);
             float scale = 1f + 0.20f * eased;
@@ -266,6 +269,10 @@ public final class MainMenuScreen extends Screen {
         ctx.fill(px + 28, py + 135, px + pw - 28, py + 136, 0x224E647D);
         ctx.drawText(textRenderer, page.toUpperCase(Locale.ROOT), px + 34, py + 151, tint(a, 255), true);
         if (page.equals("Персонализация")) renderPersonalization(ctx, mx, my);
+        else if (page.equals("Объявления")) {
+            ctx.drawText(textRenderer, "Очередь объявлений сервера обновляется автоматически в профиле СМИ.", px + 34, py + 190, 0xFF8FA1B5, false);
+            ctx.drawText(textRenderer, "Открой /ad edit, чтобы просмотреть и обработать объявления.", px + 34, py + 208, 0xFF8FA1B5, false);
+        }
         else if (page.equals("Профили")) renderProfiles(ctx, mx, my);
         else if (page.equals("Руководство")) renderGuide(ctx);
         else if (page.equals("Профили")) {
@@ -496,7 +503,7 @@ public final class MainMenuScreen extends Screen {
         int contentHeight = wrappedLines.size() * 13;
         int maxScroll = Math.max(0, contentHeight - (h - 28));
         guideScrollTarget = Math.max(0, Math.min(maxScroll, guideScrollTarget));
-        guideScroll += (guideScrollTarget - guideScroll) * 0.24;
+        guideScroll += (guideScrollTarget - guideScroll) * (1.0 - Math.pow(0.80, 1.0));
         if (Math.abs(guideScrollTarget - guideScroll) < 0.2) guideScroll = guideScrollTarget;
         int scrollOffset = (int)Math.round(guideScroll);
         ctx.enableScissor(x + 2, y + 2, x + w - 2, y + h - 2);
@@ -538,8 +545,8 @@ public final class MainMenuScreen extends Screen {
     private void updateAccent() { updatePaletteColor(); }
     private void setOpacity(double mx) {
         HudConfig c = RpmOpsHudClient.config;
-        c.opacity = Math.max(20, Math.min(100, 20 + (int)(80 * (mx - opacityX) / opacityW)));
-        c.storeActiveProfileSettings(); c.save();
+        c.opacity = Math.max(0, Math.min(100, (int)(100 * (mx - opacityX) / Math.max(1, opacityW))));
+        c.save();
     }
     private void setBrightness(double mx) {
         HudConfig c = RpmOpsHudClient.config;
