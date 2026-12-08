@@ -129,7 +129,11 @@ public final class HudLayer {
         TextRenderer tr = mc.textRenderer;
         int x = 8;
         int y = 8;
-        int width = Math.max(270, RpmOpsHudClient.config.cardWidth);
+        // Give caller names more room in the chat notification while keeping
+        // the card inside the visible screen bounds.
+        int screenWidth = mc.getWindow().getScaledWidth();
+        int width = Math.min(Math.max(360, RpmOpsHudClient.config.cardWidth),
+                Math.max(220, screenWidth - 16));
         long now = System.currentTimeMillis();
         for (CallCard card : chatCallCards) {
             CardRenderer.draw(ctx, tr, card, x, y, width, true,
