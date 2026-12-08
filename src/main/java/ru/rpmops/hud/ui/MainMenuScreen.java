@@ -134,8 +134,9 @@ public final class MainMenuScreen extends Screen {
                     0xFF202D40, () -> { c.hideChatDuplicates = !c.hideChatDuplicates; c.storeActiveProfileSettings(); c.save(); rebuildButtons(); });
             int resetW = Math.min(250, Math.max(150, (pw - 90) / 2));
             addSized(px + 34, py + 410, resetW, 28, "СБРОСИТЬ ЦВЕТ", 0xFF303449, () -> {
+                paletteTarget = "accent";
                 c.accentHue = .61f; c.accentSaturation = .52f; c.accentBrightness = 1f;
-                updateAccent(); c.save();
+                updateAccent(); c.save(); rebuildButtons();
             });
         }
     }
@@ -367,12 +368,17 @@ public final class MainMenuScreen extends Screen {
         ctx.drawText(textRenderer, "Выбери оттенок по горизонтали и мягкость по вертикали",
                 left, py + 188, 0xFF879BB0, false);
         paletteX = left; paletteY = py + 210; paletteW = leftColumnW; paletteH = 112;
+        String selectedColor = "background".equals(paletteTarget) ? c.menuBackgroundColor
+                : "border".equals(paletteTarget) ? c.menuBorderColor : c.accentColor;
+        float[] selectedHsb = Color.RGBtoHSB((HudConfig.rgb(selectedColor, 0x79A8FF) >> 16) & 255,
+                (HudConfig.rgb(selectedColor, 0x79A8FF) >> 8) & 255,
+                HudConfig.rgb(selectedColor, 0x79A8FF) & 255, null);
         int cols = 50, rows = 22;
         for (int ix = 0; ix < cols; ix++) {
             for (int iy = 0; iy < rows; iy++) {
                 float hue = ix / (float)(cols - 1);
                 float sat = 1f - iy / (float)(rows - 1);
-                int rgb = Color.HSBtoRGB(hue, sat, c.accentBrightness) & 0xFFFFFF;
+                int rgb = Color.HSBtoRGB(hue, sat, selectedHsb[2]) & 0xFFFFFF;
                 int cw = paletteW / cols + 1, ch = paletteH / rows + 1;
                 ctx.fill(paletteX + ix * paletteW / cols, paletteY + iy * paletteH / rows,
                         paletteX + ix * paletteW / cols + cw, paletteY + iy * paletteH / rows + ch,
@@ -380,8 +386,8 @@ public final class MainMenuScreen extends Screen {
             }
         }
         ctx.drawBorder(paletteX, paletteY, paletteW, paletteH, 0xFFB7C7D8);
-        int markerX = paletteX + (int)(c.accentHue * (paletteW - 1));
-        int markerY = paletteY + (int)((1f - c.accentSaturation) * (paletteH - 1));
+        int markerX = paletteX + (int)(selectedHsb[0] * (paletteW - 1));
+        int markerY = paletteY + (int)((1f - selectedHsb[1]) * (paletteH - 1));
         ctx.drawBorder(markerX - 4, markerY - 4, 9, 9, 0xFFFFFFFF);
         ctx.drawText(textRenderer, "ЯРКОСТЬ / СВЕТЛОТА", left, py + 337, 0xFFDCE7F4, true);
         brightnessX = left; brightnessY = py + 355; brightnessW = leftColumnW;
