@@ -32,6 +32,7 @@ public final class MainMenuScreen extends Screen {
     private boolean draggingSoundVolume;
     private int deviceScaleX, deviceScaleY, deviceScaleW;
     private boolean draggingDeviceScale;
+    private String paletteTarget = "accent";
     private static final String[] CALL_SOUNDS = {
             "minecraft:block.amethyst_block.chime",
             "minecraft:block.note_block.pling",
@@ -67,6 +68,13 @@ public final class MainMenuScreen extends Screen {
         rebuildButtons();
     }
 
+    private static int mixColor(int a, int b, float t) {
+        int r = Math.round(((a >> 16) & 255) * (1 - t) + ((b >> 16) & 255) * t);
+        int g = Math.round(((a >> 8) & 255) * (1 - t) + ((b >> 8) & 255) * t);
+        int bl = Math.round((a & 255) * (1 - t) + (b & 255) * t);
+        return (r << 16) | (g << 8) | bl;
+    }
+
     private int accent() { return HudConfig.rgb(RpmOpsHudClient.config.accentColor, 0x79A8FF); }
     private int tint(int rgb, int a) { return ((a & 255) << 24) | (rgb & 0xFFFFFF); }
 
@@ -85,7 +93,7 @@ public final class MainMenuScreen extends Screen {
                     0xFF202D40, () -> setPage("Профили"));
         } else if (page.equals("Вызовы")) {
             y = py + 190;
-            List<ru.rpmops.hud.model.CallCard> calls = RpmOpsHudClient.CARDS.visible();
+            List<ru.rpmops.hud.model.CallCard> calls = RpmOpsHudClient.CARDS.activeForMenu();
             if (calls.isEmpty()) {
                 add(x, y, w, "НЕТ АКТИВНЫХ ВЫЗОВОВ", 0xFF1C3B37, () -> {});
             } else {
@@ -93,16 +101,14 @@ public final class MainMenuScreen extends Screen {
                 for (ru.rpmops.hud.model.CallCard c : calls) {
                     if (shown++ >= 3) break;
                     final ru.rpmops.hud.model.CallCard selected = c;
-                    add(x, y, w, selected.caller + "   /   " + selected.faction + "   /   " + selected.reason,
-                            0xFF202D40, () -> {}); y += 42;
-                    int half = (w - 12) / 2;
-                    add(x, y, half, "ПРИНЯТЬ", 0xFF176B4B, () -> RpmOpsHudClient.ACCEPTOR.start(selected));
-                    add(x + half + 12, y, half, "СКРЫТЬ КАРТОЧКУ", 0xFF51303B, () -> {
-                        selected.hidden = true;
-                        RpmOpsHudClient.toast("Карточка скрыта. Серверный вызов не отменён.");
-                        rebuildButtons();
-                    });
-                    y += 48;
+                    String title = selected.caller + "  ·  " + selected.faction + (selected.hidden ? "  ·  СКРЫТА НА HUD" : "");
+                    add(x, y, w, title, selected.hidden ? 0xFF293544 : 0xFF1D3544, () -> {}); y += 42;
+                    int third = (w - 20) / 3;
+                    addSized(x, y, third, 30, "ПРИНЯТЬ", 0xFF176B4B, () -> RpmOpsHudClient.ACCEPTOR.start(selected));
+                    addSized(x + third + 10, y, third, 30, "ОТКЛОНИТЬ", 0xFF805044, () -> RpmOpsHudClient.ACCEPTOR.startReject(selected));
+                    addSized(x + (third + 10) * 2, y, third, 30, selected.hidden ? "ПОКАЗАТЬ" : "СКРЫТЬ",
+                            0xFF303D4C, () -> { selected.hidden = !selected.hidden; rebuildButtons(); });
+                    y += 42;
                 }
             }
         } else if (page.equals("Профили")) {
@@ -121,7 +127,7 @@ public final class MainMenuScreen extends Screen {
                     "ДУБЛИ В ЧАТЕ: " + (c.hideChatDuplicates ? "СКРЫВАТЬ" : "ПОКАЗЫВАТЬ"),
                     0xFF202D40, () -> { c.hideChatDuplicates = !c.hideChatDuplicates; c.storeActiveProfileSettings(); c.save(); rebuildButtons(); });
             int resetW = Math.min(250, Math.max(150, (pw - 90) / 2));
-            addSized(px + 34, py + 426, resetW, 28, "СБРОСИТЬ ЦВЕТ", 0xFF303449, () -> {
+            addSized(px + 34, py + 410, resetW, 28, "СБРОСИТЬ ЦВЕТ", 0xFF303449, () -> {
                 c.accentHue = .61f; c.accentSaturation = .52f; c.accentBrightness = 1f;
                 updateAccent(); c.save();
             });
@@ -470,13 +476,18 @@ public final class MainMenuScreen extends Screen {
         HudConfig c = RpmOpsHudClient.config;
         c.accentHue = (float)Math.max(0, Math.min(1, (mx - paletteX) / paletteW));
         c.accentSaturation = 1f - (float)Math.max(0, Math.min(1, (my - paletteY) / paletteH));
-        updateAccent(); c.save();
+        updatePaletteColor(); c.save();
     }
-    private void updateAccent() {
+
+    private void updatePaletteColor() {
         HudConfig c = RpmOpsHudClient.config;
-        c.accentColor = String.format(Locale.ROOT, "#%06X",
+        String hex = String.format(Locale.ROOT, "#%06X",
                 Color.HSBtoRGB(c.accentHue, c.accentSaturation, c.accentBrightness) & 0xFFFFFF);
+        if ("background".equals(paletteTarget)) c.menuBackgroundColor = hex;
+        else if ("border".equals(paletteTarget)) c.menuBorderColor = hex;
+        else c.accentColor = hex;
     }
+    private void updateAccent() { updatePaletteColor(); }
     private void setOpacity(double mx) {
         HudConfig c = RpmOpsHudClient.config;
         c.opacity = Math.max(20, Math.min(100, 20 + (int)(80 * (mx - opacityX) / opacityW)));
@@ -548,6 +559,7 @@ public final class MainMenuScreen extends Screen {
             }
         }
         for (Ui.Btn b : buttons) if (b.contains(mx, my)) {
+            Sounds.playUiClick();
             b.action.run();
             if (page.equals("Обзор")) rebuildButtons();
             return true;
