@@ -114,7 +114,7 @@ public final class MainMenuScreen extends Screen {
                         RpmOpsHudClient.toggleDnd();
                         rebuildButtons();
                     }); y += 52;
-            add(x, y, w, "ОТКРЫТЬ ЦЕНТР ВЫЗОВОВ", 0xFF202D40, () -> setPage(isMediaProfile() ? "Объявления" : "Вызовы")); y += 52;
+            add(x, y, w, isMediaProfile() ? "ОТКРЫТЬ ОЧЕРЕДЬ ОБЪЯВЛЕНИЙ" : "ОТКРЫТЬ ЦЕНТР ВЫЗОВОВ", 0xFF202D40, () -> setPage(isMediaProfile() ? "Объявления" : "Вызовы")); y += 52;
             add(x, y, w, "РАБОЧИЙ ПРОФИЛЬ: " + RpmOpsHudClient.config.activeProfile.toUpperCase(Locale.ROOT),
                     0xFF202D40, () -> setPage("Профили"));
         } else if (page.equals("Вызовы")) {
@@ -232,6 +232,8 @@ public final class MainMenuScreen extends Screen {
     private void setPage(String value) { page = value; pageChangedAt = System.currentTimeMillis(); rebuildButtons(); }
 
     @Override public void render(DrawContext ctx, int mx, int my, float delta) {
+        if (isMediaProfile() && page.equals("Вызовы")) setPage("Объявления");
+        else if (!isMediaProfile() && page.equals("Объявления")) setPage("Вызовы");
         renderBackground(ctx, mx, my, delta);
         int a = accent();
         if (page.equals("Обзор") && !buttons.isEmpty()) {
