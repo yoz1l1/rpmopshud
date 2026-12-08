@@ -16,7 +16,7 @@ import java.util.List;
 public final class CardRenderer {
     private CardRenderer() {}
 
-    public static final int H = 46;
+    public static final int H = 60;
     public static final int GAP = 4;
 
     public static int stripeColor(CallCard c, long rem, HudConfig cfg) {
@@ -67,14 +67,18 @@ public final class CardRenderer {
         boolean live = c.state == State.ACTIVE || c.state == State.ACCEPTING;
         String timer = live ? Ui.mmss(rem) : "";
         int tw = tr.getWidth(timer);
-        if (live) ctx.drawText(tr, timer, x + w - 8 - tw, y + 7, Ui.solid(stripe), false);
+        // Timer occupies its own upper row; long full names never collide with it.
+        if (live) {
+            Ui.roundedRect(ctx, x + w - tw - 18, y + 4, tw + 12, 13, 5, 0x332D4055);
+            ctx.drawText(tr, timer, x + w - 8 - tw, y + 6, Ui.solid(stripe), true);
+        }
 
-        String name = tr.trimToWidth(c.caller, Math.max(20, w - 36 - tw - 8));
-        ctx.drawText(tr, Text.literal(name).formatted(Formatting.BOLD), x + 32, y + 7, 0xFFFFFFFF, false);
+        String name = tr.trimToWidth(c.caller, Math.max(20, w - 42));
+        ctx.drawText(tr, Text.literal(name).formatted(Formatting.BOLD), x + 32, y + 20, 0xFFFFFFFF, false);
 
         int tx = x + 32;
-        int tmax = w - 32 - 8;
-        int ty = y + 19;
+        int tmax = w - 42;
+        int ty = y + 32;
         String status = statusLine(c, now);
         if (status != null) {
             int col = c.state == State.ACCEPTED_BY_ME ? Ui.solid(cfg.okColor())
@@ -97,13 +101,17 @@ public final class CardRenderer {
         }
 
         if (interactive && c.state == State.ACTIVE && out != null) {
-            int by = y + 30;
-            Ui.Btn acc = new Ui.Btn(x + 32, by, 62, 12, "Принять", 0xFF238636,
+            int by = y + 44;
+            Ui.Btn acc = new Ui.Btn(x + 32, by, 54, 13, "Принять", 0xFF237A50,
                     () -> RpmOpsHudClient.ACCEPTOR.start(c));
-            Ui.Btn hid = new Ui.Btn(x + 98, by, 50, 12, "Скрыть", 0xFF30363D, () -> c.hidden = true);
+            Ui.Btn reject = new Ui.Btn(x + 90, by, 62, 13, "Отклонить", 0xFF805044,
+                    () -> { c.hidden = true; RpmOpsHudClient.toast("Уведомление скрыто локально; серверный вызов не отменён."); });
+            Ui.Btn hid = new Ui.Btn(x + 156, by, 48, 13, "Скрыть", 0xFF303D4C, () -> c.hidden = true);
             Ui.drawBtn(ctx, tr, acc, mx, my);
+            Ui.drawBtn(ctx, tr, reject, mx, my);
             Ui.drawBtn(ctx, tr, hid, mx, my);
             out.add(acc);
+            out.add(reject);
             out.add(hid);
         }
     }
