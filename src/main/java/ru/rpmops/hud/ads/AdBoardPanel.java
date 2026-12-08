@@ -46,6 +46,7 @@ public final class AdBoardPanel {
 
     /** Последнее количество объявлений, считанное из серверной очереди. */
     public static int cachedCount() { return entries.size(); }
+    public static List<AdEntry> cachedEntries() { return new ArrayList<>(entries); }
 
     /**
      * Quietly requests /ad edit while the media profile is active. The server only
