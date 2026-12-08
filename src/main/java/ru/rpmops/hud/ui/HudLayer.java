@@ -175,6 +175,10 @@ public final class HudLayer {
         int opacity = Math.max(20, Math.min(100, cfg.opacity));
         int bodyAlpha = 105 + opacity * 150 / 100;
         int body = (bodyAlpha << 24) | 0x0B111C;
+        ctx.getMatrices().push();
+        ctx.getMatrices().translate(x, y, 0);
+        ctx.getMatrices().scale(deviceScale, deviceScale, 1f);
+        ctx.getMatrices().translate(-x, -y, 0);
         Ui.roundedRect(ctx, x - 3, y - 3, W + 6, H + 6, 21, 0x22000000);
         Ui.roundedRect(ctx, x, y, W, H, 20, body);
         Ui.roundedRect(ctx, x + 2, y + 2, W - 4, H - 4, 18, (bodyAlpha << 24) | 0x111D2B);
@@ -203,13 +207,8 @@ public final class HudLayer {
         ctx.drawText(tr, islandLabel, islandX + 20, y + 7, 0xFFB8C8D8, true);
         double uiMx = x + (mx - x) / deviceScale;
         double uiMy = y + (my - y) / deviceScale;
-        ctx.getMatrices().push();
-        ctx.getMatrices().translate(x, y, 0);
-        ctx.getMatrices().scale(deviceScale, deviceScale, 1f);
-        ctx.getMatrices().translate(-x, -y, 0);
         boolean gearHover = uiMx >= x + W - 43 && uiMx <= x + W - 11 && uiMy >= y + 19 && uiMy <= y + 49;
         gearHoverProgress += ((gearHover ? 1f : 0f) - gearHoverProgress) * 0.22f;
-        float gearScale = 1f + gearHoverProgress * 0.055f;
         int gearX = x + W - 43, gearY = y + 19;
         // Compact settings control: soft rounded halo and a restrained gear glyph.
         Ui.roundedRect(ctx, gearX - 1, gearY - 1, 34, 32, 11,
