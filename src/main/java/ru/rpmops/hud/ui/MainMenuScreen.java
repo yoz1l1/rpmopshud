@@ -111,7 +111,7 @@ public final class MainMenuScreen extends Screen {
                         RpmOpsHudClient.toggleDnd();
                         rebuildButtons();
                     }); y += 52;
-            add(x, y, w, "ОТКРЫТЬ ЦЕНТР ВЫЗОВОВ", 0xFF202D40, () -> setPage("Вызовы")); y += 52;
+            add(x, y, w, "ОТКРЫТЬ ЦЕНТР ВЫЗОВОВ", 0xFF202D40, () -> setPage(isMediaProfile() ? "Объявления" : "Вызовы")); y += 52;
             add(x, y, w, "РАБОЧИЙ ПРОФИЛЬ: " + RpmOpsHudClient.config.activeProfile.toUpperCase(Locale.ROOT),
                     0xFF202D40, () -> setPage("Профили"));
         } else if (page.equals("Вызовы")) {
@@ -411,6 +411,9 @@ public final class MainMenuScreen extends Screen {
             profileTo = profilePosition + shift;
             profileAnimAt = System.currentTimeMillis();
             RpmOpsHudClient.setProfile(profiles.get(i).name);
+            page = isMediaProfile() ? "Объявления" : "Вызовы";
+            pageChangedAt = System.currentTimeMillis();
+            rebuildButtons();
             profileNotice = "Профиль «" + profiles.get(i).name + "» установлен";
             profileNoticeAt = profileAnimAt;
             return true;
