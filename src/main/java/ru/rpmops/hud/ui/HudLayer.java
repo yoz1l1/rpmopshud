@@ -193,9 +193,9 @@ public final class HudLayer {
             if (playerEntry != null) {
                 var skinTexture = playerEntry.getSkinTextures().texture();
                 // Crop only the 8x8 face tile and the matching hat overlay.
-                ctx.drawTexture(skinTexture, avatarX, avatarY, 0, 8.0f, 8.0f,
+                ctx.drawTexture(skinTexture, avatarX, avatarY, 0, 8, 8,
                         avatarSize, avatarSize, 8, 8, 64, 64);
-                ctx.drawTexture(skinTexture, avatarX, avatarY, 0, 40.0f, 8.0f,
+                ctx.drawTexture(skinTexture, avatarX, avatarY, 0, 40, 8,
                         avatarSize, avatarSize, 8, 8, 64, 64);
             }
         }
