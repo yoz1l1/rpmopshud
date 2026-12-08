@@ -23,10 +23,10 @@ public final class CardManager {
         }
         HudConfig cfg = RpmOpsHudClient.config;
         cards.add(new CallCard(nextId++, faction, caller, reason, now, cfg.callLifetimeSec * 1000L));
-        if (!cfg.dnd) {
+        if (!cfg.dnd && isForActiveProfile(faction)) {
             RpmOpsHudClient.toast("НОВЫЙ ВЫЗОВ · " + caller + " · " + faction);
+            Sounds.playCall();
         }
-        Sounds.playCall();
     }
 
     public void tick() {
@@ -34,10 +34,6 @@ public final class CardManager {
         Iterator<CallCard> it = cards.iterator();
         while (it.hasNext()) {
             CallCard c = it.next();
-            if (c.hidden) {
-                it.remove();
-                continue;
-            }
             switch (c.state) {
                 case ACTIVE:
                     if (now >= c.expiresMs) it.remove();
@@ -62,64 +58,61 @@ public final class CardManager {
         }
     }
 
-    /** Обрабатывает серверное сообщение «Сотрудник X принял вызов». */
-    public void onAccepted(String faction, String who) {
-        long now = System.currentTimeMillis();
-
-        // Если перед этим мы сами нажали «Принять», подтверждение относится к нашей операции.
-        // Серверное сообщение не содержит ID вызова, поэтому сопоставляем только при одном
-        // ожидающем действии и не пытаемся угадать по имени сотрудника.
-        CallCard pending = null;
-        int pendingCount = 0;
-        for (CallCard c : cards) {
-            if (c.state == State.ACCEPTING && c.clickedAtMs > 0
-                    && c.faction.equalsIgnoreCase(faction)) {
-                pending = c;
-                pendingCount++;
+    /**
+     * Server acceptance messages identify the caller, e.g.
+     * "Вы приняли вызов игрока Беркут Ланди-Де-Зак".
+     * The caller is the stable key available to the client (there is no server call ID).
+     */
+    public void onAcceptedCaller(String caller) {
+        String key = normalizeName(caller);
+        if (key.isEmpty()) return;
+        CallCard match = null;
+        int matches = 0;
+        for (CallCard card : cards) {
+            if ((card.state == State.ACTIVE || card.state == State.ACCEPTING
+                    || card.state == State.ACCEPTED_BY_ME || card.state == State.TAKEN)
+                    && normalizeName(card.caller).equals(key)
+                    && isForActiveProfile(card.faction)) {
+                match = card;
+                matches++;
             }
         }
-        if (pendingCount > 1) return;
-        if (pendingCount == 1) {
-            int factionCandidates = 0;
-            for (CallCard c : cards) {
-                if ((c.state == State.ACTIVE || c.state == State.ACCEPTING)
-                        && c.faction.equalsIgnoreCase(faction)) factionCandidates++;
-            }
-            // Без ID вызова нельзя отличить подтверждение нашей операции от принятия другого вызова той же фракции.
-            if (factionCandidates != 1) return;
-            pending.by = who;
-            pending.setState(State.ACCEPTED_BY_ME, now);
-            pending.note = "";
-            return;
-        }
+        // Never guess if the same caller has multiple indistinguishable live entries.
+        if (matches == 1) cards.remove(match);
+    }
 
-        // Для чужого принятия сообщение не указывает, какой именно вызов закрыт.
-        // Убираем карточку только если в этой фракции остался ровно один кандидат.
-        List<CallCard> sameFaction = new ArrayList<>();
-        for (CallCard c : cards) {
-            if (c.state == State.ACTIVE && c.faction.equalsIgnoreCase(faction)) {
-                sameFaction.add(c);
-            }
-        }
-        if (sameFaction.size() != 1) return;
+    private static String normalizeName(String value) {
+        if (value == null) return "";
+        return value.trim().replaceAll("[.!?,;:]+$", "").replaceAll("\\s+", " ")
+                .toLowerCase(java.util.Locale.ROOT);
+    }
 
-        CallCard only = sameFaction.get(0);
-        only.by = who;
-        only.setState(State.TAKEN, now);
+    public static boolean isForActiveProfile(String faction) {
+        HudConfig cfg = RpmOpsHudClient.config;
+        String profile = cfg == null || cfg.activeProfile == null ? "" : cfg.activeProfile.toLowerCase(java.util.Locale.ROOT);
+        String value = faction == null ? "" : faction.toLowerCase(java.util.Locale.ROOT);
+        if (profile.contains("сми") || profile.contains("радио")) return false;
+        if (profile.contains("больниц") || profile.contains("мед")) {
+            return value.contains("больниц") || value.contains("мед");
+        }
+        if (profile.contains("цпд") || profile.contains("полиц")) {
+            return value.contains("цпд") || value.contains("полиц");
+        }
+        return true;
     }
 
     public List<CallCard> visible() {
         List<CallCard> out = new ArrayList<>();
         int max = Math.max(1, RpmOpsHudClient.config.maxCards);
         for (CallCard c : cards) {
-            if (!c.hidden && out.size() < max) out.add(c);
+            if (!c.hidden && isForActiveProfile(c.faction) && out.size() < max) out.add(c);
         }
         return out;
     }
 
     public int overflow() {
         int total = 0;
-        for (CallCard c : cards) if (!c.hidden) total++;
+        for (CallCard c : cards) if (!c.hidden && isForActiveProfile(c.faction)) total++;
         return Math.max(0, total - visible().size());
     }
 
@@ -131,7 +124,7 @@ public final class CardManager {
     public int activeCount() {
         int n = 0;
         for (CallCard c : cards) {
-            if (!c.hidden && (c.state == State.ACTIVE || c.state == State.ACCEPTING)) n++;
+            if (isForActiveProfile(c.faction) && (c.state == State.ACTIVE || c.state == State.ACCEPTING)) n++;
         }
         return n;
     }
@@ -150,7 +143,7 @@ public final class CardManager {
     }
 
     public CallCard firstActive() {
-        for (CallCard c : cards) if (!c.hidden && c.state == State.ACTIVE) return c;
+        for (CallCard c : cards) if (!c.hidden && c.state == State.ACTIVE && isForActiveProfile(c.faction)) return c;
         return null;
     }
 }
