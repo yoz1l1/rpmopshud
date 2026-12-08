@@ -13,6 +13,7 @@ public final class ChatInterceptor {
     private static final Pattern FORMATTING = Pattern.compile("(?i)§[0-9A-FK-ORX]");
     private static final Pattern INVISIBLE = Pattern.compile("[\\u200B-\\u200F\\uFEFF]");
     private static final Pattern ACCEPTED_CALLER = Pattern.compile("(?iu)вызов\\s+игрока\\s+(.+?)\\s*[.!?,;:]*\\s*$");
+    private static final Pattern HOSPITAL_ACCEPTED = Pattern.compile("(?iu)\\[\\s*ВЫЗОВЫ\\s+Больница\\s*\\]\\s*Сотрудник\\s+.+?\\s+принял\\s+вызов\\s*\\.?\\s*$");
 
     private ChatInterceptor() {}
 
@@ -46,6 +47,13 @@ public final class ChatInterceptor {
         // Server formats both self and other-player acceptance as:
         // "Вы приняли вызов игрока <caller>" / "<employee> принял вызов игрока <caller>".
         // Match the caller (the person who requested help), not the employee who accepted.
+        // This hospital-specific server message has no caller identifier, only the accepting employee.
+        // Match it separately and retire the oldest active hospital call (FIFO fallback).
+        if (HOSPITAL_ACCEPTED.matcher(normalized).find()) {
+            RpmOpsHudClient.CARDS.onAcceptedHospitalCall();
+            return true;
+        }
+
         String lower = normalized.toLowerCase(java.util.Locale.ROOT);
         if (lower.contains("принял вызов") || lower.contains("приняли вызов")) {
             Matcher acceptedCaller = ACCEPTED_CALLER.matcher(normalized);
