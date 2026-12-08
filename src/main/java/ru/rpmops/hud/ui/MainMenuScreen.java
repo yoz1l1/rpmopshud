@@ -230,8 +230,6 @@ public final class MainMenuScreen extends Screen {
     private void setPage(String value) { page = value; pageChangedAt = System.currentTimeMillis(); rebuildButtons(); }
 
     @Override public void render(DrawContext ctx, int mx, int my, float delta) {
-        if (isMediaProfile() && page.equals("Вызовы")) setPage("Объявления");
-        else if (!isMediaProfile() && page.equals("Объявления")) setPage("Вызовы");
         renderBackground(ctx, mx, my, delta);
         int a = accent();
         if (page.equals("Обзор") && !buttons.isEmpty()) {
@@ -337,8 +335,8 @@ public final class MainMenuScreen extends Screen {
         List<HudConfig.Profile> profiles = RpmOpsHudClient.config.profiles;
         if (profiles.isEmpty()) return;
         long now = System.currentTimeMillis();
-        double t = Math.min(1.0, (now - profileAnimAt) / 360.0);
-        double eased = 1.0 - Math.pow(1.0 - t, 3.0);
+        double t = Math.min(1.0, (now - profileAnimAt) / 520.0);
+        double eased = 1.0 - Math.pow(1.0 - t, 5.0);
         profilePosition = profileFrom + (profileTo - profileFrom) * eased;
         int center = px + pw / 2, cy = py + 286;
         ctx.drawText(textRenderer, "ВЫБЕРИ РАБОЧИЙ ПРОФИЛЬ", px + 34, py + 180, 0xFF9EB4C8, false);
@@ -424,9 +422,11 @@ public final class MainMenuScreen extends Screen {
             profileTo = profilePosition + shift;
             profileAnimAt = System.currentTimeMillis();
             RpmOpsHudClient.setProfile(profiles.get(i).name);
-            page = isMediaProfile() ? "Объявления" : "Вызовы";
-            pageChangedAt = System.currentTimeMillis();
-            rebuildButtons();
+            if (page.equals("Вызовы") || page.equals("Объявления")) {
+                page = isMediaProfile() ? "Объявления" : "Вызовы";
+                pageChangedAt = System.currentTimeMillis();
+                rebuildButtons();
+            }
             profileNotice = "Профиль «" + profiles.get(i).name + "» установлен";
             profileNoticeAt = profileAnimAt;
             return true;
