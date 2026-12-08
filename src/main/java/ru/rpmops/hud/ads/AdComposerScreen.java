@@ -136,23 +136,30 @@ public final class AdComposerScreen extends Screen {
         int by = panelY + panelH - 24;
         int gap = 4;
         int saveW = Math.min(138, w / 3);
-        int bw = (w - gap * 4 - saveW) / 4;
+        int bw = (w - gap * 5 - saveW) / 5;
         addDrawableChild(ButtonWidget.builder(Text.literal("Исправить"), b -> {
             finalVal = AdRules.autofix(finalVal);
             finalField.setText(finalVal);
-            status = "Автоправка применена. Проверь смысл и формулировки.";
+            status = "Косметическая автоправка применена. Проверь смысл.";
         }).dimensions(x, by, bw, 18).build());
+        addDrawableChild(ButtonWidget.builder(Text.literal("Проверить"), b -> {
+            List<AdRules.Issue> found = AdRules.check(finalVal, cfg);
+            long errors = found.stream().filter(issue -> issue.error).count();
+            status = errors == 0 ? "Проверка завершена: критичных ошибок нет. Перепроверь вручную."
+                    : "Проверка завершена: критичных замечаний — " + errors + ".";
+        }).dimensions(x + bw + gap, by, bw, 18).build());
         addDrawableChild(ButtonWidget.builder(Text.literal("Исходный"), b -> {
             finalVal = entry.text;
             finalField.setText(finalVal);
             status = "Восстановлен исходный текст.";
-        }).dimensions(x + bw + gap, by, bw, 18).build());
+        }).dimensions(x + (bw + gap) * 2, by, bw, 18).build());
         addDrawableChild(ButtonWidget.builder(Text.literal("История"), b -> nextHistory())
-                .dimensions(x + (bw + gap) * 2, by, bw, 18).build());
+                .dimensions(x + (bw + gap) * 3, by, bw, 18).build());
         saveBtn = addDrawableChild(ButtonWidget.builder(Text.literal("Сохранить изменения"), b -> saveChanges())
-                .dimensions(x + (bw + gap) * 3, by, saveW, 18).build());
+                .dimensions(x + (bw + gap) * 4, by, saveW, 18).build());
         addDrawableChild(ButtonWidget.builder(Text.literal("Отмена"), b -> close())
-                .dimensions(x + (bw + gap) * 3 + saveW + gap, by, Math.max(42, w - ((bw + gap) * 3 + saveW + gap)), 18).build());
+                .dimensions(x + (bw + gap) * 4 + saveW + gap, by,
+                        Math.max(38, w - ((bw + gap) * 4 + saveW + gap)), 18).build());
         refreshLabels();
     }
 
