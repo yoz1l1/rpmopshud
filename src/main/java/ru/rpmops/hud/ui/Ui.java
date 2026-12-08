@@ -30,7 +30,9 @@ public final class Ui {
         }
 
         public boolean contains(double mx, double my) {
-            return mx >= x && mx < x + w && my >= y && my < y + h;
+            float grow = 0.15f * Math.max(0f, Math.min(1f, hoverProgress));
+            double gx = w * grow, gy = h * grow;
+            return mx >= x - gx && mx < x + w + gx && my >= y - gy && my < y + h + gy;
         }
     }
 
@@ -79,6 +81,11 @@ public final class Ui {
         float eased = progress * progress * (3f - 2f * progress);
         int bg = !b.enabled ? 0xFF202833 : mix(b.bg, lighten(b.bg, 17), eased);
         int lift = Math.round(2f * eased);
+        float scale = 1f + 0.30f * eased;
+        ctx.getMatrices().push();
+        ctx.getMatrices().translate(b.x + b.w / 2f, b.y + b.h / 2f, 0);
+        ctx.getMatrices().scale(scale, scale, 1f);
+        ctx.getMatrices().translate(-(b.x + b.w / 2f), -(b.y + b.h / 2f), 0);
 
         // A thin rounded contour replaces the old rectangular hover stripe.
         roundedRect(ctx, b.x, b.y + 2, b.w, b.h, 12, 0x33000000);
@@ -96,6 +103,7 @@ public final class Ui {
         int tw = tr.getWidth(label);
         ctx.drawText(tr, label, b.x + (b.w - tw) / 2,
                 b.y + (b.h - 8) / 2 + 1 - lift, textColor, false);
+        ctx.getMatrices().pop();
     }
 
     private static int mix(int from, int to, float t) {
