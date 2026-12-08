@@ -24,6 +24,7 @@ public final class CallAcceptor {
     private CallCard target;
     private int ticks;
     private int itemTicks;
+    private boolean rejectAfterAccept;
 
     public boolean busy() { return phase != Phase.IDLE; }
 
@@ -39,12 +40,17 @@ public final class CallAcceptor {
         reset();
     }
 
-    public void start(CallCard card) {
+    public void start(CallCard card) { start(card, false); }
+
+    public void startReject(CallCard card) { start(card, true); }
+
+    private void start(CallCard card, boolean reject) {
         MinecraftClient mc = MinecraftClient.getInstance();
         if (busy() || card.state != State.ACTIVE) return;
         if (mc.player == null || mc.getNetworkHandler() == null) return;
         long now = System.currentTimeMillis();
         target = card;
+        rejectAfterAccept = reject;
         card.setState(State.ACCEPTING, now);
         card.setNote("Открываю меню вызовов...", 3000);
         phase = Phase.WAIT_MENU;
@@ -99,13 +105,18 @@ public final class CallAcceptor {
         mc.interactionManager.clickSlot(hs.getScreenHandler().syncId, slot.id, 0, SlotActionType.PICKUP, mc.player);
         mc.player.closeHandledScreen();
         target.clickedAtMs = now;
-        target.setNote("Жду подтверждения...", 6000);
+        target.setNote(rejectAfterAccept ? "Вызов принят, отправляю отмену GPS..." : "Жду подтверждения...", 6000);
+        boolean cancelGps = rejectAfterAccept;
         reset();
+        if (cancelGps && mc.getNetworkHandler() != null) {
+            mc.getNetworkHandler().sendChatCommand("gps cancel");
+        }
     }
 
     private void reset() {
         phase = Phase.IDLE;
         target = null;
+        rejectAfterAccept = false;
     }
 
     private static java.util.List<Slot> findAll(MinecraftClient mc, HandledScreen<?> hs, String caller) {
