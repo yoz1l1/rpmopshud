@@ -86,6 +86,20 @@ public final class CardManager {
         }
     }
 
+    /**
+     * Hospital acceptance announcements from this server do not include the caller name.
+     * In that case the oldest active hospital call is the best available match (FIFO).
+     */
+    public void onAcceptedHospitalCall() {
+        CallCard oldest = null;
+        for (CallCard card : cards) {
+            String faction = card.faction == null ? "" : card.faction.toLowerCase(java.util.Locale.ROOT);
+            if (!faction.contains("больниц") || (card.state != State.ACTIVE && card.state != State.ACCEPTING)) continue;
+            if (oldest == null || card.createdMs < oldest.createdMs) oldest = card;
+        }
+        if (oldest != null) removeAccepted(oldest, oldest.caller);
+    }
+
     private void removeAccepted(CallCard card, String caller) {
         RpmOpsHudClient.ACCEPTOR.cancelForCaller(caller);
         cards.remove(card);
