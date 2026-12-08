@@ -281,14 +281,14 @@ public final class MainMenuScreen extends Screen {
         int ty = py + 91;
         for (String tab : tabs()) {
             int tw = Math.max(76, textRenderer.getWidth(tab) + 22);
-            boolean hover = mx >= tx - tw * 0.10 && mx <= tx + tw * 1.10 &&
-                    my >= ty - 3.4 && my <= ty + 37.4;
+            boolean hover = mx >= tx - tw * 0.04 && mx <= tx + tw * 1.04 &&
+                    my >= ty - 1.4 && my <= ty + 35.4;
             float target = hover ? 1f : 0f;
             float progress = tabHover.getOrDefault(tab, 0f);
             progress += (target - progress) * (1f - (float)Math.pow(0.78f, Math.max(0.01f, delta)));
             tabHover.put(tab, progress);
             float eased = progress * progress * (3f - 2f * progress);
-            float scale = 1f + 0.20f * eased;
+            float scale = 1f + 0.08f * eased;
             boolean selected = page.equals(tab);
             ctx.getMatrices().push();
             ctx.getMatrices().translate(tx + tw / 2f, ty + 17f, 0);
@@ -305,8 +305,8 @@ public final class MainMenuScreen extends Screen {
         ctx.drawText(textRenderer, page.toUpperCase(Locale.ROOT), px + 34, py + 151, tint(a, 255), true);
         if (page.equals("Персонализация")) renderPersonalization(ctx, mx, my);
         else if (page.equals("Объявления")) {
-            ctx.drawText(textRenderer, "Очередь объявлений сервера обновляется автоматически в профиле СМИ.", px + 34, py + 190, 0xFF8FA1B5, false);
-            ctx.drawText(textRenderer, "Открой /ad edit, чтобы просмотреть и обработать объявления.", px + 34, py + 208, 0xFF8FA1B5, false);
+            ctx.drawText(textRenderer, "Очередь берётся из серверного меню объявлений.", px + 34, py + 190, 0xFF8FA1B5, false);
+            ctx.drawText(textRenderer, "Мод обновляет кэш, когда ты сам открываешь /ad edit.", px + 34, py + 208, 0xFF8FA1B5, false);
         }
         else if (page.equals("Профили")) renderProfiles(ctx, mx, my);
         else if (page.equals("Руководство")) renderGuide(ctx);
@@ -322,8 +322,8 @@ public final class MainMenuScreen extends Screen {
         }
         for (Ui.Btn b : buttons) Ui.drawBtn(ctx, textRenderer, b, mx, my, delta);
         ctx.drawText(textRenderer, "RPM OPS TABLET   /   " + RpmOpsHudClient.config.activeProfile.toUpperCase(Locale.ROOT),
-                px + 30, py + ph - 21, 0xFF64788E, false);
-        ctx.drawText(textRenderer, "DRAG TOP BAR TO MOVE", px + pw - 180, py + ph - 21, 0xFF64788E, false);
+                px + 30, py + ph - 14, 0xFF64788E, false);
+        ctx.drawText(textRenderer, "DRAG TOP BAR TO MOVE", px + pw - 180, py + ph - 14, 0xFF64788E, false);
         ctx.getMatrices().pop();
         super.render(ctx, mx, my, delta);
     }
@@ -484,8 +484,8 @@ public final class MainMenuScreen extends Screen {
         soundVolumeX = rightColumnX; soundVolumeY = py + 303; soundVolumeW = rightColumnW;
         drawSlider(ctx, soundVolumeX, soundVolumeY, soundVolumeW, c.soundVolume, accent());
         ctx.drawText(textRenderer, "МАСШТАБ ПЛАНШЕТА  " + Math.round(c.deviceScale * 100) + "%",
-                left, py + 378, 0xFFDCE7F4, true);
-        deviceScaleX = left; deviceScaleY = py + 399; deviceScaleW = leftColumnW;
+                left, py + 368, 0xFFDCE7F4, true);
+        deviceScaleX = left; deviceScaleY = py + 389; deviceScaleW = leftColumnW;
         drawSlider(ctx, deviceScaleX, deviceScaleY, deviceScaleW, (c.deviceScale - 0.70f) / 0.70f, accent());
     }
 
