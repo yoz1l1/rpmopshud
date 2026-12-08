@@ -140,6 +140,16 @@ public final class CardManager {
         return out;
     }
 
+    /** Active calls for the database view; local HUD hiding never removes a call here. */
+    public List<CallCard> activeForMenu() {
+        List<CallCard> out = new ArrayList<>();
+        for (CallCard c : cards) {
+            if (isForActiveProfile(c.faction)
+                    && (c.state == State.ACTIVE || c.state == State.ACCEPTING)) out.add(c);
+        }
+        return out;
+    }
+
     public int overflow() {
         int total = 0;
         for (CallCard c : cards) if (!c.hidden && isForActiveProfile(c.faction)) total++;
