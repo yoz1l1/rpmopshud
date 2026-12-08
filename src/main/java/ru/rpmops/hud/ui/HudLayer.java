@@ -15,6 +15,7 @@ import ru.rpmops.hud.config.HudConfig;
 import ru.rpmops.hud.model.CallCard;
 
 import java.util.List;
+import java.util.ArrayList;
 
 public final class HudLayer {
     private HudLayer() {}
@@ -26,6 +27,7 @@ public final class HudLayer {
     private static int dragStartX, dragStartY;
     private static long lastSave;
     private static float gearHoverProgress;
+    private static final List<Ui.Btn> chatCallButtons = new ArrayList<>();
 
     public static void register() {
         HudRenderCallback.EVENT.register((ctx, tickDelta) -> render(ctx));
@@ -33,7 +35,7 @@ public final class HudLayer {
             if (!(screen instanceof ChatScreen)) return;
             ScreenEvents.afterRender(screen).register((s, ctx, mx, my, delta) -> renderChatDevice(client, ctx, mx, my));
             ScreenMouseEvents.allowMouseClick(screen).register((s, mx, my, button) -> {
-                if (handleCallBannerClick(client, mx, my, button, width)) return false;
+                if (handleChatCallClick(mx, my, button)) return false;
                 return !beginDeviceDrag(client, mx, my, button, width, height);
             });
         });
@@ -100,59 +102,36 @@ public final class HudLayer {
         return true;
     }
 
-    private static final int BANNER_W = 390;
-    private static final int BANNER_H = 54;
-
-    private static int bannerX(int width) { return Math.max(4, (width - BANNER_W) / 2); }
-
-    private static boolean handleCallBannerClick(MinecraftClient mc, double mx, double my, int button, int width) {
-        if (button != 0 || mc.player == null) return false;
-        CallCard card = RpmOpsHudClient.CARDS.firstActive();
-        if (card == null) return false;
-        int x = bannerX(width), y = 8;
-        if (mx < x || mx > x + BANNER_W || my < y || my > y + BANNER_H) return false;
-        int by = y + 34;
-        if (mx >= x + 8 && mx <= x + 92 && my >= by && my <= by + 16) {
-            RpmOpsHudClient.ACCEPTOR.start(card);
-            return true;
+    private static boolean handleChatCallClick(double mx, double my, int button) {
+        if (button != 0) return false;
+        for (Ui.Btn btn : chatCallButtons) {
+            if (btn.enabled && btn.contains(mx, my)) {
+                if (btn.action != null) btn.action.run();
+                return true;
+            }
         }
-        if (mx >= x + 98 && mx <= x + 188 && my >= by && my <= by + 16) {
-            // Local dismissal only: the server's reject command/menu action is not known.
-            card.hidden = true;
-            return true;
-        }
-        if (mx >= x + 194 && mx <= x + 278 && my >= by && my <= by + 16) {
-            card.hidden = true;
-            return true;
-        }
-        return true;
+        return false;
     }
 
-    private static void renderCallBanner(MinecraftClient mc, DrawContext ctx) {
-        if (mc.player == null || mc.options.hudHidden) return;
-        CallCard card = RpmOpsHudClient.CARDS.firstActive();
-        if (card == null) return;
-        int x = bannerX(mc.getWindow().getScaledWidth()), y = 8;
+    private static void renderChatCalls(MinecraftClient mc, DrawContext ctx, double mx, double my) {
+        chatCallButtons.clear();
+        List<CallCard> calls = RpmOpsHudClient.CARDS.visible();
+        if (calls.isEmpty()) return;
         TextRenderer tr = mc.textRenderer;
-        Ui.roundedRect(ctx, x, y, BANNER_W, BANNER_H, 8, 0xEE101923);
-        ctx.drawBorder(x, y, BANNER_W, BANNER_H, 0xFF536B82);
-        ctx.drawText(tr, "НОВЫЙ ВЫЗОВ · " + card.faction, x + 9, y + 6, 0xFFFFFFFF, true);
-        String detail = card.caller + " · " + card.reason;
-        ctx.drawText(tr, tr.trimToWidth(detail, BANNER_W - 18), x + 9, y + 19, 0xFFB8C8D8, false);
-        drawBannerButton(ctx, tr, x + 8, y + 34, 84, "Принять", 0xFF237A50);
-        drawBannerButton(ctx, tr, x + 98, y + 34, 90, "Отклонить", 0xFF8A4B43);
-        drawBannerButton(ctx, tr, x + 194, y + 34, 84, "Скрыть", 0xFF35465A);
-    }
-
-    private static void drawBannerButton(DrawContext ctx, TextRenderer tr, int x, int y, int w, String label, int color) {
-        Ui.roundedRect(ctx, x, y, w, 16, 4, color);
-        int tx = x + (w - tr.getWidth(label)) / 2;
-        ctx.drawText(tr, label, tx, y + 4, 0xFFFFFFFF, true);
+        int x = 8;
+        int y = 8;
+        int width = Math.max(210, RpmOpsHudClient.config.cardWidth);
+        long now = System.currentTimeMillis();
+        for (CallCard card : calls) {
+            CardRenderer.draw(ctx, tr, card, x, y, width, true,
+                    (int) mx, (int) my, chatCallButtons, now);
+            y += CardRenderer.H + CardRenderer.GAP;
+        }
     }
 
     private static void renderChatDevice(MinecraftClient mc, DrawContext ctx, double mx, double my) {
         if (mc.player == null || mc.options.hudHidden) return;
-        renderCallBanner(mc, ctx);
+        renderChatCalls(mc, ctx, mx, my);
         int sw = mc.getWindow().getScaledWidth(), sh = mc.getWindow().getScaledHeight();
         if (dragging) {
             boolean down = GLFW.glfwGetMouseButton(mc.getWindow().getHandle(), GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
