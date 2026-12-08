@@ -55,11 +55,6 @@ public final class ChatInterceptor {
             }
         }
 
-        // Backward compatibility for servers using the older faction-prefixed format.
-        Matcher accepted = cfg.acceptedRe().matcher(normalized);
-        if (accepted.find()) {
-            RpmOpsHudClient.CARDS.onAcceptedCaller(accepted.group(2).trim());
-        }
         return true;
     }
 }
