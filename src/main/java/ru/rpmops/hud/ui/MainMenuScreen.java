@@ -115,6 +115,12 @@ public final class MainMenuScreen extends Screen {
             // Animated three-card profile carousel is rendered independently.
         } else if (page.equals("Персонализация")) {
             HudConfig c = RpmOpsHudClient.config;
+            addSized(px + 169, py + 168, 48, 22, "АКЦЕНТ", paletteTarget.equals("accent") ? 0xFF35536A : 0xFF202D40,
+                    () -> { paletteTarget = "accent"; rebuildButtons(); });
+            addSized(px + 220, py + 168, 42, 22, "ФОН", paletteTarget.equals("background") ? 0xFF35536A : 0xFF202D40,
+                    () -> { paletteTarget = "background"; rebuildButtons(); });
+            addSized(px + 265, py + 168, 48, 22, "КРАЙ", paletteTarget.equals("border") ? 0xFF35536A : 0xFF202D40,
+                    () -> { paletteTarget = "border"; rebuildButtons(); });
             int sx = rightColumnX(), sw = rightColumnW();
             addSized(sx, py + 326, Math.max(70, sw - 42), 30,
                     "ЗВУК УВЕДОМЛЕНИЙ: " + (c.soundEnabled ? "ВКЛ" : "ВЫКЛ"),
@@ -184,9 +190,11 @@ public final class MainMenuScreen extends Screen {
         // Floating tablet body, layered glass and a restrained edge glow.
         Ui.roundedRect(ctx, px - 5, py - 5, pw + 10, ph + 10, 24, 0x55000000);
         int glassAlpha = 105 + RpmOpsHudClient.config.opacity * 150 / 100;
-        Ui.roundedRect(ctx, px, py, pw, ph, 22, (glassAlpha << 24) | 0x0A101B);
-        Ui.roundedRect(ctx, px + 2, py + 2, pw - 4, ph - 4, 20, (glassAlpha << 24) | 0x121C2A);
-        ctx.drawBorder(px + 14, py + 1, pw - 28, ph - 2, 0x2275859A);
+        int menuBg = HudConfig.rgb(RpmOpsHudClient.config.menuBackgroundColor, 0x0A101B);
+        int menuEdge = HudConfig.rgb(RpmOpsHudClient.config.menuBorderColor, 0x75859A);
+        Ui.roundedRect(ctx, px, py, pw, ph, 22, (glassAlpha << 24) | menuBg);
+        Ui.roundedRect(ctx, px + 2, py + 2, pw - 4, ph - 4, 20, (glassAlpha << 24) | mixColor(menuBg, 0x172638, 0.35f));
+        ctx.drawBorder(px + 14, py + 1, pw - 28, ph - 2, 0xCC000000 | menuEdge);
         Ui.roundedRect(ctx, px + 18, py + 18, pw - 36, 56, 14, 0xAA080D15);
         ctx.fill(px + 28, py + 2, px + pw - 28, py + 4, tint(a, 210));
         // Dynamic Island reflects the current workspace and live queue state.
@@ -534,7 +542,7 @@ public final class MainMenuScreen extends Screen {
         int tx = px + 28, ty = py + 91;
         for (String tab : TABS) {
             int tw = Math.max(76, textRenderer.getWidth(tab) + 22);
-            if (mx >= tx && mx <= tx + tw && my >= ty && my <= ty + 34) { setPage(tab); return true; }
+            if (mx >= tx && mx <= tx + tw && my >= ty && my <= ty + 34) { Sounds.playUiClick(); setPage(tab); return true; }
             tx += tw + 7;
         }
         if (page.equals("Профили") && clickProfile(mx, my)) return true;
