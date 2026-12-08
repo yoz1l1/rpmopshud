@@ -183,9 +183,11 @@ public final class HudLayer {
         ctx.getMatrices().push();
         if (dragging && moved) {
             float wobbleDegrees = (float) Math.sin(time * 0.045) * 0.35f;
-            ctx.getMatrices().translate(x + W / 2.0, y + H / 2.0, 0);
+            double centerX = x + W * deviceScale / 2.0;
+            double centerY = y + H * deviceScale / 2.0;
+            ctx.getMatrices().translate(centerX, centerY, 0);
             ctx.getMatrices().multiply(RotationAxis.POSITIVE_Z.rotationDegrees(wobbleDegrees));
-            ctx.getMatrices().translate(-(x + W / 2.0), -(y + H / 2.0), 0);
+            ctx.getMatrices().translate(-centerX, -centerY, 0);
         }
         ctx.getMatrices().translate(x, y, 0);
         ctx.getMatrices().scale(deviceScale, deviceScale, 1f);
@@ -240,7 +242,7 @@ public final class HudLayer {
         ctx.getMatrices().push();
         ctx.getMatrices().translate(gearX + 16, gearY + 15, 0);
         ctx.getMatrices().scale(2.8f, 2.8f, 1f);
-        ctx.drawText(tr, "⚙", -tr.getWidth("⚙") / 2, -4,
+        ctx.drawText(tr, "⚙", -tr.getWidth("⚙") / 2 - 1, -5,
                 blend(0xFFDCE8F5, 0xFFFFFFFF, gearHoverProgress), false);
         ctx.getMatrices().pop();
         ctx.fill(x + 14, y + 65, x + W - 14, y + 66, 0x554D6C82);
