@@ -13,10 +13,13 @@ import java.util.List;
 import java.util.Locale;
 
 public final class MainMenuScreen extends Screen {
-    private static String[] tabs() {
+    private static boolean isMediaProfile() {
         String p = RpmOpsHudClient.config == null || RpmOpsHudClient.config.activeProfile == null ? "" :
                 RpmOpsHudClient.config.activeProfile.toLowerCase(Locale.ROOT);
-        boolean media = p.contains("сми") || p.contains("радио");
+        return p.contains("сми") || p.contains("радио");
+    }
+    private static String[] tabs() {
+        boolean media = isMediaProfile();
         return media
                 ? new String[] {"Обзор", "Объявления", "Персонализация", "Профили", "Руководство"}
                 : new String[] {"Обзор", "Вызовы", "Персонализация", "Профили", "Руководство"};
@@ -155,11 +158,11 @@ public final class MainMenuScreen extends Screen {
                     () -> Sounds.preview(c.callSound));
             addSized(sx, py + 356, sw, 28, "МЕЛОДИЯ УВЕДОМЛЕНИЙ: " + callSoundLabel(c.callSound) + "   ›",
                     0xFF202D40, () -> cycleCallSound());
-            addSized(sx, py + 390, sw, 28,
-                    "ЗВУК КНОПОК МЕНЮ: " + callSoundLabel(c.menuClickSound) + "   ›",
+            addSized(sx, py + 390, Math.max(70, sw - 72), 28,
+                    "КНОПКИ: " + callSoundLabel(c.menuClickSound),
                     0xFF263B52, () -> cycleMenuClickSound());
-            addSized(sx, py + 422, sw, 26,
-                    c.menuClickSoundEnabled ? "ВЫКЛЮЧИТЬ ЗВУК КНОПОК" : "ВКЛЮЧИТЬ ЗВУК КНОПОК",
+            addSized(sx + sw - 66, py + 390, 66, 28,
+                    c.menuClickSoundEnabled ? "ВЫКЛ" : "ВКЛ",
                     0xFF202D40, () -> { c.menuClickSoundEnabled = !c.menuClickSoundEnabled; c.save(); rebuildButtons(); });
             addSized(sx, py + 424, sw, 24,
                     "ДУБЛИ В ЧАТЕ: " + (c.hideChatDuplicates ? "СКРЫВАТЬ" : "ПОКАЗЫВАТЬ"),
