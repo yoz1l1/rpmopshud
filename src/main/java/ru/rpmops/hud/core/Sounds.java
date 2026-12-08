@@ -22,12 +22,12 @@ public final class Sounds {
 
     public static void playUiClick() {
         MinecraftClient mc = MinecraftClient.getInstance();
-        if (mc.player == null || mc.world == null) return;
-        Identifier id = new Identifier("minecraft", "block.amethyst_block.chime");
-        SoundEvent event = Registries.SOUND_EVENT.get(id);
+        if (mc == null || RpmOpsHudClient.config == null) return;
+        Identifier id = Identifier.tryParse(RpmOpsHudClient.config.menuClickSound);
+        SoundEvent event = id == null ? null : Registries.SOUND_EVENT.get(id);
+        if (event == null) event = Registries.SOUND_EVENT.get(new Identifier("minecraft", "block.note_block.pling"));
         if (event != null) {
-            float volume = Math.max(0.0f, Math.min(1.0f, RpmOpsHudClient.config.soundVolume));
-            mc.getSoundManager().play(PositionedSoundInstance.master(event, 0.72f, Math.min(0.28f, volume * 0.28f)));
+            mc.getSoundManager().play(PositionedSoundInstance.master(event, 0.9f, 0.55f));
         }
     }
 
