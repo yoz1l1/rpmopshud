@@ -120,6 +120,7 @@ public final class HudLayer {
 
     private static void renderChatCalls(MinecraftClient mc, DrawContext ctx, double mx, double my) {
         chatCallButtons.clear();
+        if (RpmOpsHudClient.config.dnd) return;
         List<CallCard> calls = RpmOpsHudClient.CARDS.visible();
         if (calls.isEmpty()) return;
         TextRenderer tr = mc.textRenderer;
