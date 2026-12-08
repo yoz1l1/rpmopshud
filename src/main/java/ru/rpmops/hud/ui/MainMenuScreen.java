@@ -13,7 +13,14 @@ import java.util.List;
 import java.util.Locale;
 
 public final class MainMenuScreen extends Screen {
-    private static final String[] TABS = {"Обзор", "Вызовы", "Персонализация", "Профили", "Руководство"};
+    private static String[] tabs() {
+        String p = RpmOpsHudClient.config == null || RpmOpsHudClient.config.activeProfile == null ? "" :
+                RpmOpsHudClient.config.activeProfile.toLowerCase(Locale.ROOT);
+        boolean media = p.contains("сми") || p.contains("радио");
+        return media
+                ? new String[] {"Обзор", "Объявления", "Персонализация", "Профили", "Руководство"}
+                : new String[] {"Обзор", "Вызовы", "Персонализация", "Профили", "Руководство"};
+    }
     private String page = "Обзор";
     private int px, py, pw, ph;
     private boolean draggingPanel, draggingOpacity, draggingBrightness, draggingWidth;
