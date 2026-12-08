@@ -183,7 +183,7 @@ public final class HudLayer {
         Ui.roundedRect(ctx, x - 3, y - 3, W + 6, H + 6, 21, 0x22000000);
         Ui.roundedRect(ctx, x, y, W, H, 20, body);
         Ui.roundedRect(ctx, x + 2, y + 2, W - 4, H - 4, 18, (bodyAlpha << 24) | panelBg);
-        ctx.drawBorder(x, y, W, H, (Math.min(220, bodyAlpha + 55) << 24) | panelEdge);
+        ctx.drawBorder(x, y, W, H, (bodyAlpha << 24) | panelEdge);
         // Chat tablet shares the main menu background, border and opacity settings.
         // Render the actual skin supplied by the server's player-list entry.
         // The face and hat layers are cropped from the 64x64 skin texture (not a name-based avatar).
