@@ -150,6 +150,7 @@ public final class MainMenuScreen extends Screen {
             if (CALL_SOUNDS[i].equals(c.callSound)) { current = i; break; }
         }
         c.callSound = CALL_SOUNDS[(current + 1) % CALL_SOUNDS.length];
+        c.storeActiveProfileSettings();
         c.save();
         Sounds.preview(c.callSound);
         rebuildButtons();
@@ -495,6 +496,7 @@ public final class MainMenuScreen extends Screen {
     private void setSoundVolume(double mx) {
         HudConfig c = RpmOpsHudClient.config;
         c.soundVolume = (float)Math.max(0, Math.min(1, (mx - soundVolumeX) / Math.max(1, soundVolumeW)));
+        c.storeActiveProfileSettings();
         c.save();
     }
 
