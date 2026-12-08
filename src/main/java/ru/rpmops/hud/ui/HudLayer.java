@@ -171,17 +171,20 @@ public final class HudLayer {
         TextRenderer tr = mc.textRenderer;
         long time = System.currentTimeMillis();
         int accent = HudConfig.rgb(cfg.accentColor, 0x79A8FF);
-        int opacity = Math.max(20, Math.min(100, cfg.opacity));
-        int bodyAlpha = 105 + opacity * 150 / 100;
-        int body = (bodyAlpha << 24) | 0x0B111C;
+        int opacity = Math.max(0, Math.min(100, cfg.opacity));
+        int bodyAlpha = opacity * 255 / 100;
+        int panelBg = HudConfig.rgb(cfg.menuBackgroundColor, 0x0B111C);
+        int panelEdge = HudConfig.rgb(cfg.menuBorderColor, 0x75859A);
+        int body = (bodyAlpha << 24) | panelBg;
         ctx.getMatrices().push();
         ctx.getMatrices().translate(x, y, 0);
         ctx.getMatrices().scale(deviceScale, deviceScale, 1f);
         ctx.getMatrices().translate(-x, -y, 0);
         Ui.roundedRect(ctx, x - 3, y - 3, W + 6, H + 6, 21, 0x22000000);
         Ui.roundedRect(ctx, x, y, W, H, 20, body);
-        Ui.roundedRect(ctx, x + 2, y + 2, W - 4, H - 4, 18, (bodyAlpha << 24) | 0x111D2B);
-        // No panel outline: the tablet stays clean while the player drags it.
+        Ui.roundedRect(ctx, x + 2, y + 2, W - 4, H - 4, 18, (bodyAlpha << 24) | panelBg);
+        ctx.drawBorder(x, y, W, H, (Math.min(220, bodyAlpha + 55) << 24) | panelEdge);
+        // Chat tablet shares the main menu background, border and opacity settings.
         // Render the actual skin supplied by the server's player-list entry.
         // The face and hat layers are cropped from the 64x64 skin texture (not a name-based avatar).
         int avatarX = x + 16, avatarY = y + 25, avatarSize = 30;
