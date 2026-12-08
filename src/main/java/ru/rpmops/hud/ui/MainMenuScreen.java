@@ -138,8 +138,19 @@ public final class MainMenuScreen extends Screen {
                 }
             }
         } else if (page.equals("Объявления")) {
-            add(x, y, w, "ОЧЕРЕДЬ ОБЪЯВЛЕНИЙ СЕРВЕРА", 0xFF1D3544, () -> {});
-            add(x, y + 44, w, "ПРОВЕРКА И ОБРАБОТКА ЧЕРЕЗ /ad edit", 0xFF202D40, () -> {});
+            List<ru.rpmops.hud.ads.AdEntry> ads = ru.rpmops.hud.ads.AdBoardPanel.cachedEntries();
+            add(x, y, w, "ОЧЕРЕДЬ ОБЪЯВЛЕНИЙ  ·  " + ads.size(), 0xFF1D3544, () -> {});
+            y += 44;
+            if (ads.isEmpty()) {
+                add(x, y, w, "ОБЪЯВЛЕНИЯ ПОКА НЕ ОБНАРУЖЕНЫ", 0xFF202D40, () -> {});
+            } else {
+                int shown = 0;
+                for (ru.rpmops.hud.ads.AdEntry ad : ads) {
+                    if (shown++ >= 5) break;
+                    add(x, y, w, ad.author + "  ·  " + ad.text, 0xFF202D40, () -> {});
+                    y += 42;
+                }
+            }
         } else if (page.equals("Профили")) {
             // Animated three-card profile carousel is rendered independently.
         } else if (page.equals("Персонализация")) {
