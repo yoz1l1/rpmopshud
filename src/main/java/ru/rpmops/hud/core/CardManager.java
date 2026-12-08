@@ -78,12 +78,17 @@ public final class CardManager {
         // Caller names are the only server-provided identifier. If duplicated across
         // profiles, prefer the active profile; never guess between several same-profile calls.
         if (matches.size() == 1) {
-            cards.remove(matches.get(0));
+            removeAccepted(matches.get(0), caller);
         } else if (matches.size() > 1) {
             List<CallCard> activeProfileMatches = new ArrayList<>();
             for (CallCard card : matches) if (isForActiveProfile(card.faction)) activeProfileMatches.add(card);
-            if (activeProfileMatches.size() == 1) cards.remove(activeProfileMatches.get(0));
+            if (activeProfileMatches.size() == 1) removeAccepted(activeProfileMatches.get(0), caller);
         }
+    }
+
+    private void removeAccepted(CallCard card, String caller) {
+        RpmOpsHudClient.ACCEPTOR.cancelForCaller(caller);
+        cards.remove(card);
     }
 
     private static int profileLifetimeSeconds(HudConfig cfg, String faction) {
