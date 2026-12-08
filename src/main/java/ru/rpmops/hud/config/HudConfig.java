@@ -41,6 +41,8 @@ public final class HudConfig {
     public int cardWidth = 210;
     public int opacity = 85;
     public String accentColor = "#79A8FF";
+    public String menuBackgroundColor = "#0A101B";
+    public String menuBorderColor = "#75859A";
     public float accentHue = 0.61f;
     public float accentSaturation = 0.52f;
     public float accentBrightness = 1.0f;
@@ -341,6 +343,8 @@ public final class HudConfig {
         if (accentColor == null || !accentColor.matches("#[0-9a-fA-F]{6}")) {
             accentColor = String.format("#%06X", java.awt.Color.HSBtoRGB(accentHue, accentSaturation, accentBrightness) & 0xFFFFFF);
         }
+        if (menuBackgroundColor == null || !menuBackgroundColor.matches("#[0-9a-fA-F]{6}")) menuBackgroundColor = "#0A101B";
+        if (menuBorderColor == null || !menuBorderColor.matches("#[0-9a-fA-F]{6}")) menuBorderColor = "#75859A";
         if (colorOk == null) colorOk = "#3FB950";
         if (colorWarn == null) colorWarn = "#E3B341";
         if (colorDanger == null) colorDanger = "#F85149";
