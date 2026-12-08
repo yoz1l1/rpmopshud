@@ -27,6 +27,18 @@ public final class CallAcceptor {
 
     public boolean busy() { return phase != Phase.IDLE; }
 
+    /** Cancel a pending menu interaction if the server says this caller was already handled. */
+    public void cancelForCaller(String caller) {
+        if (target == null || caller == null
+                || !target.caller.trim().equalsIgnoreCase(caller.trim())) return;
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc.player != null && mc.currentScreen instanceof HandledScreen<?> hs
+                && hs.getTitle().getString().contains(RpmOpsHudClient.config.callsMenuTitle)) {
+            mc.player.closeHandledScreen();
+        }
+        reset();
+    }
+
     public void start(CallCard card) {
         MinecraftClient mc = MinecraftClient.getInstance();
         if (busy() || card.state != State.ACTIVE) return;
