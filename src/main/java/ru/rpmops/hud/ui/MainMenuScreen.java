@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Locale;
 
 public final class MainMenuScreen extends Screen {
+    private static final float MENU_SCALE = 2f / 3f;
     private static boolean isMediaProfile() {
         String p = RpmOpsHudClient.config == null || RpmOpsHudClient.config.activeProfile == null ? "" :
                 RpmOpsHudClient.config.activeProfile.toLowerCase(Locale.ROOT);
@@ -79,6 +80,14 @@ public final class MainMenuScreen extends Screen {
         if ("Внешний вид".equals(this.page)) this.page = "Персонализация";
     }
     @Override public boolean shouldPause() { return false; }
+
+    private int toUiX(double mouseX) {
+        return (int)Math.round(width / 2.0 + (mouseX - width / 2.0) / MENU_SCALE);
+    }
+
+    private int toUiY(double mouseY) {
+        return (int)Math.round(height / 2.0 + (mouseY - height / 2.0) / MENU_SCALE);
+    }
 
     @Override protected void init() {
         pw = Math.min(720, width - 24);
@@ -239,10 +248,11 @@ public final class MainMenuScreen extends Screen {
         }
         float openT = Math.min(1f, (System.currentTimeMillis() - openedAt) / 260f);
         float openEase = 1f - (float)Math.pow(1f - openT, 4);
-        float entranceScale = 0.965f + 0.035f * openEase;
+        float entranceScale = 0.985f + 0.015f * openEase;
+        int uiMx = toUiX(mx), uiMy = toUiY(my);
         ctx.getMatrices().push();
         ctx.getMatrices().translate(width / 2.0, height / 2.0, 0);
-        ctx.getMatrices().scale(entranceScale, entranceScale, 1f);
+        ctx.getMatrices().scale(entranceScale * MENU_SCALE, entranceScale * MENU_SCALE, 1f);
         ctx.getMatrices().translate(-width / 2.0, -height / 2.0, 0);
         // Floating tablet body, layered glass and a restrained edge glow.
         Ui.roundedRect(ctx, px - 5, py - 5, pw + 10, ph + 10, 24, 0x55000000);
@@ -277,8 +287,8 @@ public final class MainMenuScreen extends Screen {
         int ty = py + 91;
         for (String tab : tabs()) {
             int tw = Math.max(76, textRenderer.getWidth(tab) + 22);
-            boolean hover = mx >= tx - tw * 0.04 && mx <= tx + tw * 1.04 &&
-                    my >= ty - 1.4 && my <= ty + 35.4;
+            boolean hover = uiMx >= tx - tw * 0.04 && uiMx <= tx + tw * 1.04 &&
+                    uiMy >= ty - 1.4 && uiMy <= ty + 35.4;
             float target = hover ? 1f : 0f;
             float progress = tabHover.getOrDefault(tab, 0f);
             progress += (target - progress) * (1f - (float)Math.pow(0.78f, Math.max(0.01f, delta)));
@@ -299,11 +309,11 @@ public final class MainMenuScreen extends Screen {
 
         ctx.fill(px + 28, py + 135, px + pw - 28, py + 136, 0x224E647D);
         ctx.drawText(textRenderer, page.toUpperCase(Locale.ROOT), px + 34, py + 151, tint(a, 255), true);
-        if (page.equals("Персонализация")) renderPersonalization(ctx, mx, my);
+        if (page.equals("Персонализация")) renderPersonalization(ctx, uiMx, uiMy);
         else if (page.equals("Объявления")) {
             ctx.drawText(textRenderer, "Кэш обновляется при ручном открытии /ad edit.", px + 34, py + 171, 0xFF8FA1B5, false);
         }
-        else if (page.equals("Профили")) renderProfiles(ctx, mx, my);
+        else if (page.equals("Профили")) renderProfiles(ctx, uiMx, uiMy);
         else if (page.equals("Руководство")) renderGuide(ctx);
         else if (page.equals("Профили")) {
             ctx.drawText(textRenderer, "Настройки каждого рабочего режима сохраняются отдельно.",
@@ -315,7 +325,7 @@ public final class MainMenuScreen extends Screen {
             ctx.drawText(textRenderer, "Обрабатывай обращения прямо отсюда. Скрытие карточки не отменяет вызов на сервере.",
                     px + 34, py + 171, 0xFF8FA1B5, false);
         }
-        for (Ui.Btn b : buttons) Ui.drawBtn(ctx, textRenderer, b, mx, my, delta);
+        for (Ui.Btn b : buttons) Ui.drawBtn(ctx, textRenderer, b, uiMx, uiMy, delta);
         ctx.drawText(textRenderer, "RPM OPS TABLET   /   " + RpmOpsHudClient.config.activeProfile.toUpperCase(Locale.ROOT),
                 px + 30, py + ph - 14, 0xFF64788E, false);
         ctx.drawText(textRenderer, "DRAG TOP BAR TO MOVE", px + pw - 180, py + ph - 14, 0xFF64788E, false);
@@ -335,8 +345,8 @@ public final class MainMenuScreen extends Screen {
         List<HudConfig.Profile> profiles = RpmOpsHudClient.config.profiles;
         if (profiles.isEmpty()) return;
         long now = System.currentTimeMillis();
-        double t = Math.min(1.0, (now - profileAnimAt) / 520.0);
-        double eased = 1.0 - Math.pow(1.0 - t, 5.0);
+        double t = Math.min(1.0, (now - profileAnimAt) / 780.0);
+        double eased = t * t * t * (t * (t * 6.0 - 15.0) + 10.0);
         profilePosition = profileFrom + (profileTo - profileFrom) * eased;
         int center = px + pw / 2, cy = py + 286;
         ctx.drawText(textRenderer, "ВЫБЕРИ РАБОЧИЙ ПРОФИЛЬ", px + 34, py + 180, 0xFF9EB4C8, false);
@@ -609,6 +619,8 @@ public final class MainMenuScreen extends Screen {
     }
 
     @Override public boolean mouseScrolled(double mx, double my, double horizontalAmount, double verticalAmount) {
+        mx = toUiX(mx);
+        my = toUiY(my);
         if ("Руководство".equals(page)) {
             int gx = px + 34, gy = py + 174, gw = pw - 68, gh = ph - 224;
             if (mx >= gx && mx <= gx + gw && my >= gy && my <= gy + gh) {
@@ -620,6 +632,8 @@ public final class MainMenuScreen extends Screen {
     }
 
     @Override public boolean mouseClicked(double mx, double my, int button) {
+        mx = toUiX(mx);
+        my = toUiY(my);
         if (button != 0) return super.mouseClicked(mx, my, button);
         int tx = px + 28, ty = py + 91;
         for (String tab : tabs()) {
@@ -661,6 +675,8 @@ public final class MainMenuScreen extends Screen {
     }
 
     @Override public boolean mouseDragged(double mx, double my, int button, double dx, double dy) {
+        mx = toUiX(mx);
+        my = toUiY(my);
         if (draggingPanel && button == 0) {
             px = Math.max(0, Math.min(width - pw, (int)(mx - dragX)));
             py = Math.max(0, Math.min(height - ph, (int)(my - dragY)));
