@@ -189,7 +189,7 @@ public final class HudLayer {
         if (mc.getNetworkHandler() != null) {
             var playerEntry = mc.getNetworkHandler().getPlayerListEntry(mc.player.getUuid());
             if (playerEntry != null) {
-                var skinTexture = playerEntry.getSkinTexture();
+                var skinTexture = playerEntry.getSkinTextures().texture();
                 ctx.drawTexture(skinTexture, avatarX, avatarY, 8.0f, 8.0f,
                         avatarSize, avatarSize, 64, 64);
                 // Hat / outer-head layer, preserving overlays and accessories from the skin.
