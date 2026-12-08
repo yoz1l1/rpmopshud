@@ -168,7 +168,6 @@ public final class HudLayer {
         int opacity = Math.max(20, Math.min(100, cfg.opacity));
         int bodyAlpha = 105 + opacity * 150 / 100;
         int body = (bodyAlpha << 24) | 0x0B111C;
-        int pulse = (int)(Math.sin(time / 430.0) * 10 + 22);
         Ui.roundedRect(ctx, x - 3, y - 3, W + 6, H + 6, 21, 0x22000000);
         Ui.roundedRect(ctx, x, y, W, H, 20, body);
         Ui.roundedRect(ctx, x + 2, y + 2, W - 4, H - 4, 18, (bodyAlpha << 24) | 0x111D2B);
@@ -176,9 +175,9 @@ public final class HudLayer {
         Ui.roundedRect(ctx, x + 14, y + 23, 34, 34, 10, 0xFF111F31);
         Ui.roundedRect(ctx, x + 14, y + 23, 34, 3, 2, 0xFF000000 | accent);
         ctx.drawBorder(x + 14, y + 23, 34, 34, 0x885B7894);
-        // Universal RP-terminal glyph from the server resource pack.
+        // Small 16x16 sketchbook glyph from the server pack; avoid the oversized 256px panel glyphs.
         Ui.roundedRect(ctx, x + 19, y + 27, 24, 25, 6, 0xFF0B1727);
-        ctx.drawText(tr, "◆", x + 23, y + 31, 0xFFE6F7FF, false);
+        ctx.drawText(tr, "쮶", x + 23, y + 31, 0xFFE6F7FF, false);
         Ui.roundedRect(ctx, x + 37, y + 26, 6, 6, 3, 0xFF55D8FF);
         ctx.drawText(tr, "RPM OPS", x + 58, y + 29, 0xFFF2F6FC, true);
         ctx.drawText(tr, "DISPATCH  /  LIVE MONITOR", x + 58, y + 43, 0xFF91A6BD, false);
@@ -199,34 +198,25 @@ public final class HudLayer {
         gearHoverProgress += ((gearHover ? 1f : 0f) - gearHoverProgress) * 0.22f;
         float gearScale = 1f + gearHoverProgress * 0.055f;
         int gearX = x + W - 43, gearY = y + 19;
-        ctx.getMatrices().push();
-        ctx.getMatrices().translate(gearX + 16, gearY + 15, 0);
-        ctx.getMatrices().scale(gearScale, gearScale, 1f);
-        ctx.getMatrices().translate(-(gearX + 16), -(gearY + 15), 0);
+        // Compact settings control: soft rounded halo and a restrained gear glyph.
+        Ui.roundedRect(ctx, gearX - 1, gearY - 1, 34, 32, 11,
+                blend(0x001A2B40, 0x665B8FE0, gearHoverProgress));
         Ui.roundedRect(ctx, gearX, gearY, 32, 30, 10,
                 blend(0xFF16263A, 0xFF304966, gearHoverProgress));
-        // Crisp custom cog: eight evenly spaced teeth and a recessed center.
-        int cog = blend(0xFFDCE8F5, 0xFFFFFFFF, gearHoverProgress);
-        int cx = gearX + 16, cy = gearY + 15;
-        Ui.roundedRect(ctx, cx - 8, cy - 8, 16, 16, 8, cog);
-        for (int i = 0; i < 8; i++) {
-            ctx.getMatrices().push();
-            ctx.getMatrices().translate(cx, cy, 0);
-            ctx.getMatrices().multiply(RotationAxis.POSITIVE_Z.rotationDegrees(i * 45.0f));
-            Ui.roundedRect(ctx, -2, -14, 4, 7, 2, cog);
-            ctx.getMatrices().pop();
+        ctx.drawText(tr, "⚙", gearX + 8, gearY + 7,
+                blend(0xFFDCE8F5, 0xFFFFFFFF, gearHoverProgress), false);
         }
         Ui.roundedRect(ctx, cx - 5, cy - 5, 10, 10, 5, 0xFF1A2A3D);
         Ui.roundedRect(ctx, cx - 2, cy - 2, 4, 4, 2, 0xFF8EDBFF);
         ctx.getMatrices().pop();
         ctx.fill(x + 14, y + 65, x + W - 14, y + 66, 0x554D6C82);
         if (mediaProfile) {
-            ctx.drawText(tr, "◈  MEDIA  /  ОБЪЯВЛЕНИЯ", x + 18, y + 76, 0xFFB4C7D7, false);
+            ctx.drawText(tr, "쮶  MEDIA  /  ОБЪЯВЛЕНИЯ", x + 18, y + 76, 0xFFB4C7D7, false);
             ctx.drawText(tr, ads > 0 ? String.valueOf(ads) : "—", x + W - 34, y + 76,
                     ads > 0 ? 0xFFFFCB73 : 0xFF91A2B1, true);
         } else {
             String callsLabel = cpdProfile ? "CPD  /  ВЫЗОВЫ" : "HOSPITAL  /  ВЫЗОВЫ";
-            String factionGlyph = hospitalProfile ? "+  " : cpdProfile ? "◇  " : "•  ";
+            String factionGlyph = hospitalProfile ? "쮧  " : cpdProfile ? "쯇  " : "•  ";
             ctx.drawText(tr, factionGlyph + callsLabel, x + 18, y + 76, 0xFFB4C7D7, false);
             ctx.drawText(tr, String.valueOf(calls), x + W - 34, y + 76,
                     calls > 0 ? 0xFF64E0B4 : 0xFF91A2B1, true);
