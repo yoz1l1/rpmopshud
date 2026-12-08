@@ -50,11 +50,26 @@ public final class MainMenuScreen extends Screen {
             "minecraft:block.note_block.bit",
             "minecraft:block.bell.use",
             "minecraft:entity.player.levelup",
-            "minecraft:entity.experience_orb.pickup"
+            "minecraft:entity.experience_orb.pickup",
+            "minecraft:entity.item.pickup",
+            "minecraft:entity.allay.ambient_with_item",
+            "minecraft:entity.villager.yes",
+            "minecraft:block.beacon.activate",
+            "minecraft:block.conduit.activate",
+            "minecraft:block.note_block.iron_xylophone",
+            "minecraft:block.note_block.xylophone",
+            "minecraft:block.note_block.guitar",
+            "minecraft:block.note_block.flute",
+            "minecraft:block.note_block.cow_bell",
+            "minecraft:block.note_block.didgeridoo",
+            "minecraft:block.note_block.banjo"
     };
     private static final String[] CALL_SOUND_LABELS = {
             "Кристальный звон", "Мягкий пинг", "Чёткий сигнал", "Колокольчик",
-            "Спокойная нота", "Короткий бит", "Колокол", "Яркое уведомление", "Сфера опыта"
+            "Спокойная нота", "Короткий бит", "Колокол", "Яркое уведомление", "Сфера опыта",
+            "Подбор предмета", "Аллей", "Житель", "Маяк", "Морской проводник",
+            "Железный ксилофон", "Ксилофон", "Гитара", "Флейта", "Коровий колокольчик",
+            "Диджериду", "Банджо"
     };
 
     public MainMenuScreen() { this("Обзор"); }
@@ -140,8 +155,12 @@ public final class MainMenuScreen extends Screen {
                     () -> Sounds.preview(c.callSound));
             addSized(sx, py + 356, sw, 28, "МЕЛОДИЯ УВЕДОМЛЕНИЙ: " + callSoundLabel(c.callSound) + "   ›",
                     0xFF202D40, () -> cycleCallSound());
-            addSized(sx, py + 390, sw, 28, "ЗВУК КНОПОК МЕНЮ: " + callSoundLabel(c.menuClickSound) + "   ›",
+            addSized(sx, py + 390, sw, 28,
+                    "ЗВУК КНОПОК МЕНЮ: " + callSoundLabel(c.menuClickSound) + "   ›",
                     0xFF263B52, () -> cycleMenuClickSound());
+            addSized(sx, py + 422, sw, 26,
+                    c.menuClickSoundEnabled ? "ВЫКЛЮЧИТЬ ЗВУК КНОПОК" : "ВКЛЮЧИТЬ ЗВУК КНОПОК",
+                    0xFF202D40, () -> { c.menuClickSoundEnabled = !c.menuClickSoundEnabled; c.save(); rebuildButtons(); });
             addSized(sx, py + 424, sw, 24,
                     "ДУБЛИ В ЧАТЕ: " + (c.hideChatDuplicates ? "СКРЫВАТЬ" : "ПОКАЗЫВАТЬ"),
                     0xFF202D40, () -> { c.hideChatDuplicates = !c.hideChatDuplicates; c.storeActiveProfileSettings(); c.save(); rebuildButtons(); });
