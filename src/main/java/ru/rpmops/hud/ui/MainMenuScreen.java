@@ -34,11 +34,16 @@ public final class MainMenuScreen extends Screen {
             "minecraft:block.amethyst_block.chime",
             "minecraft:block.note_block.pling",
             "minecraft:block.note_block.bell",
+            "minecraft:block.note_block.chime",
+            "minecraft:block.note_block.harp",
+            "minecraft:block.note_block.bit",
+            "minecraft:block.bell.use",
             "minecraft:entity.player.levelup",
             "minecraft:entity.experience_orb.pickup"
     };
     private static final String[] CALL_SOUND_LABELS = {
-            "Кристальный звон", "Мягкий пинг", "Чёткий сигнал", "Яркое уведомление", "Сфера опыта"
+            "Кристальный звон", "Мягкий пинг", "Чёткий сигнал", "Колокольчик",
+            "Спокойная нота", "Короткий бит", "Колокол", "Яркое уведомление", "Сфера опыта"
     };
 
     public MainMenuScreen() { this("Обзор"); }
