@@ -240,9 +240,9 @@ public final class HudLayer {
         Ui.roundedRect(ctx, gearX, gearY, 32, 30, 10,
                 blend(0xFF16263A, 0xFF304966, gearHoverProgress));
         ctx.getMatrices().push();
-        ctx.getMatrices().translate(gearX + 16, gearY + 15, 0);
+        ctx.getMatrices().translate(gearX + 15.75, gearY + 14.75, 0);
         ctx.getMatrices().scale(2.8f, 2.8f, 1f);
-        ctx.drawText(tr, "⚙", -tr.getWidth("⚙") / 2 - 1, -5,
+        ctx.drawText(tr, "⚙", -tr.getWidth("⚙") / 2, -4,
                 blend(0xFFDCE8F5, 0xFFFFFFFF, gearHoverProgress), false);
         ctx.getMatrices().pop();
         ctx.fill(x + 14, y + 65, x + W - 14, y + 66, 0x554D6C82);
