@@ -25,7 +25,7 @@ public final class CardManager {
         long lifetimeMs = profileLifetimeSeconds(cfg, faction) * 1000L;
         cards.add(new CallCard(nextId++, faction, caller, reason, now, lifetimeMs));
         if (!cfg.dnd && isForActiveProfile(faction)) {
-            RpmOpsHudClient.toast("НОВЫЙ ВЫЗОВ · " + caller + " · " + faction);
+            // The animated HUD card is the notification; avoid stacking Minecraft's generic overlay toast.
             Sounds.playCall();
         }
     }
