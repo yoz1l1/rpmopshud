@@ -74,7 +74,7 @@ public final class Ui {
         float target = hover ? 1f : 0f;
         String hoverKey = b.x + ":" + b.y + ":" + b.w + ":" + b.h + ":" + b.label;
         float progress = HOVER_PROGRESS.getOrDefault(hoverKey, b.hoverProgress);
-        progress += (target - progress) * Math.min(1f, 0.10f + delta * 0.34f);
+        progress += (target - progress) * (1f - (float)Math.pow(0.78f, Math.max(0.01f, delta)));
         if (HOVER_PROGRESS.size() > 160) HOVER_PROGRESS.clear();
         HOVER_PROGRESS.put(hoverKey, progress);
         b.hoverProgress = progress;
