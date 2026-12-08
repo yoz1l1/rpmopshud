@@ -138,9 +138,28 @@ public final class HudLayer {
         }
     }
 
+    private static void renderAdNotification(MinecraftClient mc, DrawContext ctx, double mx, double my) {
+        String profile = RpmOpsHudClient.config.activeProfile == null ? ""
+                : RpmOpsHudClient.config.activeProfile.toLowerCase(java.util.Locale.ROOT);
+        if (!(profile.contains("сми") || profile.contains("радио")) || !AdBoardPanel.hasNewAds()) return;
+        int x = 8;
+        int y = 8 + chatCallCards.size() * (CardRenderer.H + CardRenderer.GAP) + 8;
+        int w = 248;
+        Ui.roundedRect(ctx, x, y, w, 52, 9, 0xE5101926);
+        Ui.roundedRect(ctx, x, y, 3, 52, 2, 0xFFFFC56D);
+        ctx.drawText(mc.textRenderer, "НОВЫЕ ОБЪЯВЛЕНИЯ  ·  " + AdBoardPanel.newAdsCount(),
+                x + 10, y + 7, 0xFFFFD58A, true);
+        ctx.drawText(mc.textRenderer, "Очередь СМИ обновлена", x + 10, y + 19, 0xFFB7C7D8, false);
+        Ui.Btn check = new Ui.Btn(x + 10, y + 32, w - 20, 15, "Проверить", 0xFF245D91,
+                () -> AdBoardPanel.openFromChat(mc));
+        Ui.drawBtn(ctx, mc.textRenderer, check, (int) mx, (int) my);
+        chatCallButtons.add(check);
+    }
+
     private static void renderChatDevice(MinecraftClient mc, DrawContext ctx, double mx, double my) {
         if (mc.player == null || mc.options.hudHidden) return;
         renderChatCalls(mc, ctx, mx, my);
+        renderAdNotification(mc, ctx, mx, my);
         int sw = mc.getWindow().getScaledWidth(), sh = mc.getWindow().getScaledHeight();
         HudConfig cfg = RpmOpsHudClient.config;
         int x = deviceX(sw), y = deviceY(sh);
