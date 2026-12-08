@@ -22,7 +22,8 @@ public final class CardManager {
                     && now - c.createdMs < 5000) return;
         }
         HudConfig cfg = RpmOpsHudClient.config;
-        cards.add(new CallCard(nextId++, faction, caller, reason, now, cfg.callLifetimeSec * 1000L));
+        long lifetimeMs = profileLifetimeSeconds(cfg, faction) * 1000L;
+        cards.add(new CallCard(nextId++, faction, caller, reason, now, lifetimeMs));
         if (!cfg.dnd && isForActiveProfile(faction)) {
             RpmOpsHudClient.toast("НОВЫЙ ВЫЗОВ · " + caller + " · " + faction);
             Sounds.playCall();
@@ -66,19 +67,43 @@ public final class CardManager {
     public void onAcceptedCaller(String caller) {
         String key = normalizeName(caller);
         if (key.isEmpty()) return;
-        CallCard match = null;
-        int matches = 0;
+        List<CallCard> matches = new ArrayList<>();
         for (CallCard card : cards) {
             if ((card.state == State.ACTIVE || card.state == State.ACCEPTING
                     || card.state == State.ACCEPTED_BY_ME || card.state == State.TAKEN)
-                    && normalizeName(card.caller).equals(key)
-                    && isForActiveProfile(card.faction)) {
-                match = card;
-                matches++;
+                    && normalizeName(card.caller).equals(key)) {
+                matches.add(card);
             }
         }
-        // Never guess if the same caller has multiple indistinguishable live entries.
-        if (matches == 1) cards.remove(match);
+        // Caller names are the only server-provided identifier. If duplicated across
+        // profiles, prefer the active profile; never guess between several same-profile calls.
+        if (matches.size() == 1) {
+            cards.remove(matches.get(0));
+        } else if (matches.size() > 1) {
+            List<CallCard> activeProfileMatches = new ArrayList<>();
+            for (CallCard card : matches) if (isForActiveProfile(card.faction)) activeProfileMatches.add(card);
+            if (activeProfileMatches.size() == 1) cards.remove(activeProfileMatches.get(0));
+        }
+    }
+
+    private static int profileLifetimeSeconds(HudConfig cfg, String faction) {
+        String f = faction == null ? "" : faction.toLowerCase(java.util.Locale.ROOT);
+        if (cfg.profiles != null) {
+            for (HudConfig.Profile profile : cfg.profiles) {
+                if (profile == null || profile.name == null) continue;
+                String p = profile.name.toLowerCase(java.util.Locale.ROOT);
+                boolean match = (p.contains("больниц") || p.contains("мед"))
+                        ? f.contains("больниц") || f.contains("мед")
+                        : (p.contains("цпд") || p.contains("полиц"))
+                        ? f.contains("цпд") || f.contains("полиц")
+                        : false;
+                if (match) {
+                    profile.applyPresetDefaults();
+                    return profile.callLifetimeSec;
+                }
+            }
+        }
+        return cfg.callLifetimeSec;
     }
 
     private static String normalizeName(String value) {
@@ -135,7 +160,7 @@ public final class CardManager {
         String second = secondToken == null ? "" : secondToken.toLowerCase(java.util.Locale.ROOT);
         int count = 0;
         for (CallCard card : cards) {
-            if (card.hidden || (card.state != State.ACTIVE && card.state != State.ACCEPTING)) continue;
+            if (card.state != State.ACTIVE && card.state != State.ACCEPTING) continue;
             String faction = card.faction == null ? "" : card.faction.toLowerCase(java.util.Locale.ROOT);
             if ((!first.isEmpty() && faction.contains(first)) || (!second.isEmpty() && faction.contains(second))) count++;
         }
