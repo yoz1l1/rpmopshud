@@ -30,6 +30,8 @@ public final class MainMenuScreen extends Screen {
     private int rightColumnX, rightColumnW, leftColumnW;
     private int soundVolumeX, soundVolumeY, soundVolumeW;
     private boolean draggingSoundVolume;
+    private int deviceScaleX, deviceScaleY, deviceScaleW;
+    private boolean draggingDeviceScale;
     private static final String[] CALL_SOUNDS = {
             "minecraft:block.amethyst_block.chime",
             "minecraft:block.note_block.pling",
@@ -119,7 +121,7 @@ public final class MainMenuScreen extends Screen {
                     "ДУБЛИ В ЧАТЕ: " + (c.hideChatDuplicates ? "СКРЫВАТЬ" : "ПОКАЗЫВАТЬ"),
                     0xFF202D40, () -> { c.hideChatDuplicates = !c.hideChatDuplicates; c.storeActiveProfileSettings(); c.save(); rebuildButtons(); });
             int resetW = Math.min(250, Math.max(150, (pw - 90) / 2));
-            addSized(px + 34, py + 390, resetW, 30, "СБРОСИТЬ ЦВЕТ", 0xFF303449, () -> {
+            addSized(px + 34, py + 426, resetW, 28, "СБРОСИТЬ ЦВЕТ", 0xFF303449, () -> {
                 c.accentHue = .61f; c.accentSaturation = .52f; c.accentBrightness = 1f;
                 updateAccent(); c.save();
             });
@@ -381,6 +383,10 @@ public final class MainMenuScreen extends Screen {
                 rightColumnX, py + 283, 0xFFDCE7F4, true);
         soundVolumeX = rightColumnX; soundVolumeY = py + 303; soundVolumeW = rightColumnW;
         drawSlider(ctx, soundVolumeX, soundVolumeY, soundVolumeW, c.soundVolume, accent());
+        ctx.drawText(textRenderer, "МАСШТАБ ПЛАНШЕТА  " + Math.round(c.deviceScale * 100) + "%",
+                left, py + 378, 0xFFDCE7F4, true);
+        deviceScaleX = left; deviceScaleY = py + 399; deviceScaleW = leftColumnW;
+        drawSlider(ctx, deviceScaleX, deviceScaleY, deviceScaleW, (c.deviceScale - 0.70f) / 0.70f, accent());
     }
 
     private void drawSlider(DrawContext ctx, int x, int y, int w, float value, int color) {
@@ -492,6 +498,13 @@ public final class MainMenuScreen extends Screen {
         c.save();
     }
 
+    private void setDeviceScale(double mx) {
+        HudConfig c = RpmOpsHudClient.config;
+        c.deviceScale = (float)Math.max(0.70, Math.min(1.40,
+                0.70 + 0.70 * (mx - deviceScaleX) / Math.max(1, deviceScaleW)));
+        c.save();
+    }
+
     @Override public boolean mouseScrolled(double mx, double my, double horizontalAmount, double verticalAmount) {
         if ("Руководство".equals(page)) {
             int gx = px + 34, gy = py + 174, gw = pw - 68, gh = ph - 224;
@@ -528,6 +541,9 @@ public final class MainMenuScreen extends Screen {
             if (mx >= soundVolumeX - 5 && mx <= soundVolumeX + soundVolumeW + 5 && Math.abs(my - soundVolumeY) < 12) {
                 draggingSoundVolume = true; setSoundVolume(mx); return true;
             }
+            if (mx >= deviceScaleX - 5 && mx <= deviceScaleX + deviceScaleW + 5 && Math.abs(my - deviceScaleY) < 12) {
+                draggingDeviceScale = true; setDeviceScale(mx); return true;
+            }
         }
         for (Ui.Btn b : buttons) if (b.contains(mx, my)) {
             b.action.run();
@@ -550,6 +566,7 @@ public final class MainMenuScreen extends Screen {
         if (draggingBrightness) { setBrightness(mx); return true; }
         if (draggingWidth) { setWidth(mx); return true; }
         if (draggingSoundVolume) { setSoundVolume(mx); return true; }
+        if (draggingDeviceScale) { setDeviceScale(mx); return true; }
         if (page.equals("Персонализация") && mx >= paletteX - 2 && mx <= paletteX + paletteW + 2 &&
                 my >= paletteY - 2 && my <= paletteY + paletteH + 2) { setPalette(mx, my); return true; }
         return super.mouseDragged(mx, my, button, dx, dy);
@@ -558,7 +575,7 @@ public final class MainMenuScreen extends Screen {
     @Override public boolean mouseReleased(double mx, double my, int button) {
         if (button == 0) {
             draggingPanel = draggingOpacity = draggingBrightness = draggingWidth = false;
-            draggingSoundVolume = false;
+            draggingSoundVolume = draggingDeviceScale = false;
             RpmOpsHudClient.config.save();
             return true;
         }
