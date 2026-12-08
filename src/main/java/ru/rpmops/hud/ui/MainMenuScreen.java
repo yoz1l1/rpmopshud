@@ -242,7 +242,7 @@ public final class MainMenuScreen extends Screen {
         int menuEdge = HudConfig.rgb(RpmOpsHudClient.config.menuBorderColor, 0x75859A);
         Ui.roundedRect(ctx, px, py, pw, ph, 22, (glassAlpha << 24) | menuBg);
         Ui.roundedRect(ctx, px + 2, py + 2, pw - 4, ph - 4, 20, (glassAlpha << 24) | mixColor(menuBg, 0x172638, 0.35f));
-        ctx.drawBorder(px + 14, py + 1, pw - 28, ph - 2, 0xCC000000 | menuEdge);
+        ctx.drawBorder(px + 14, py + 1, pw - 28, ph - 2, (glassAlpha << 24) | menuEdge);
         Ui.roundedRect(ctx, px + 18, py + 18, pw - 36, 56, 14, tint(0x080D15, Math.max(0, Math.min(100, RpmOpsHudClient.config.opacity)) * 220 / 100));
         ctx.fill(px + 28, py + 2, px + pw - 28, py + 4, tint(a, 210));
         // Dynamic Island reflects the current workspace and live queue state.
