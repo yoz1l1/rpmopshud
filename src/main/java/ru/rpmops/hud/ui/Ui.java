@@ -3,9 +3,13 @@ package ru.rpmops.hud.ui;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
 
+import java.util.HashMap;
+import java.util.Map;
+
 /** Мелкие помощники для рисования. */
 public final class Ui {
     private Ui() {}
+    private static final Map<String, Float> HOVER_PROGRESS = new HashMap<>();
 
     public static final class Btn {
         public int x, y, w, h;
@@ -66,21 +70,27 @@ public final class Ui {
     public static void drawBtn(DrawContext ctx, TextRenderer tr, Btn b, int mx, int my, float delta) {
         boolean hover = b.enabled && b.contains(mx, my);
         float target = hover ? 1f : 0f;
-        b.hoverProgress += (target - b.hoverProgress) * Math.min(1f, 0.12f + delta * 0.48f);
-        float eased = b.hoverProgress * b.hoverProgress * (3f - 2f * b.hoverProgress);
+        String hoverKey = b.x + ":" + b.y + ":" + b.w + ":" + b.h + ":" + b.label;
+        float progress = HOVER_PROGRESS.getOrDefault(hoverKey, b.hoverProgress);
+        progress += (target - progress) * Math.min(1f, 0.10f + delta * 0.34f);
+        if (HOVER_PROGRESS.size() > 160) HOVER_PROGRESS.clear();
+        HOVER_PROGRESS.put(hoverKey, progress);
+        b.hoverProgress = progress;
+        float eased = progress * progress * (3f - 2f * progress);
         int bg = !b.enabled ? 0xFF202833 : mix(b.bg, lighten(b.bg, 17), eased);
         int lift = Math.round(2f * eased);
 
-        // iPad-like soft glass button: no hard rectangular outline.
+        // A thin rounded contour replaces the old rectangular hover stripe.
         roundedRect(ctx, b.x, b.y + 2, b.w, b.h, 12, 0x33000000);
+        if (hover || progress > 0.02f) {
+            roundedRect(ctx, b.x - 1, b.y - lift - 1, b.w + 2, b.h + 2, 13,
+                    mix(0x007DB8F2, 0x887DB8F2, eased));
+        }
         roundedRect(ctx, b.x, b.y - lift, b.w, b.h, 12, bg);
         roundedRect(ctx, b.x + 2, b.y - lift + 1, b.w - 4, Math.max(1, b.h / 2), 10,
                 mix(0x087F9FC4, 0x147F9FC4, eased));
         roundedRect(ctx, b.x + 10, b.y - lift + 1, Math.max(0, b.w - 20), 1, 1,
                 mix(0x087F9FC4, 0x337F9FC4, eased));
-        if (hover) {
-            roundedRect(ctx, b.x + 1, b.y - lift, 2, b.h, 1, 0x667DB8F2);
-        }
         int textColor = b.enabled ? 0xFFF0F5FC : 0xFF778493;
         String label = tr.trimToWidth(b.label, Math.max(0, b.w - 24));
         int tw = tr.getWidth(label);
