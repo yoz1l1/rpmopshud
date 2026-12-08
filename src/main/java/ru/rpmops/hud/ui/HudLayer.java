@@ -7,7 +7,6 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.ChatScreen;
-import net.minecraft.util.math.RotationAxis;
 import org.lwjgl.glfw.GLFW;
 import ru.rpmops.hud.RpmOpsHudClient;
 import ru.rpmops.hud.ads.AdBoardPanel;
@@ -22,10 +21,8 @@ public final class HudLayer {
     private static final int W = 300, H = 116, MARGIN = 12;
     private static boolean dragging;
     private static boolean moved;
-    private static boolean gearClick;
     private static double grabX, grabY;
     private static int dragStartX, dragStartY;
-    private static long lastSave;
     private static float gearHoverProgress;
     private static final List<Ui.Btn> chatCallButtons = new ArrayList<>();
 
@@ -101,7 +98,7 @@ public final class HudLayer {
         boolean titleBar = uy >= y + 3 && uy <= y + 62 &&
                 !(ux >= x + W - 47 && ux <= x + W - 9 && uy >= y + 17 && uy <= y + 51);
         if (!titleBar) return false;
-        dragging = true; moved = false; gearClick = false;
+        dragging = true; moved = false;
         grabX = ux - x; grabY = uy - y;
         dragStartX = x; dragStartY = y;
         return true;
@@ -156,7 +153,6 @@ public final class HudLayer {
                 RpmOpsHudClient.config.save();
                 // Releasing a drag handle never opens the menu. The gear opens it
                 // directly in beginDeviceDrag(), and nowhere else.
-                gearClick = false;
             }
         }
         String profile = cfg.activeProfile == null ? "" : cfg.activeProfile.toLowerCase(java.util.Locale.ROOT);
