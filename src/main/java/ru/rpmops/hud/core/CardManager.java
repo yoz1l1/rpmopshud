@@ -71,9 +71,7 @@ public final class CardManager {
         if (key.isEmpty()) return;
         List<CallCard> matches = new ArrayList<>();
         for (CallCard card : cards) {
-            if ((card.state == State.ACTIVE || card.state == State.ACCEPTING
-                    || card.state == State.ACCEPTED_BY_ME || card.state == State.TAKEN)
-                    && normalizeName(card.caller).equals(key)) {
+            if (normalizeName(card.caller).equals(key)) {
                 matches.add(card);
             }
         }
