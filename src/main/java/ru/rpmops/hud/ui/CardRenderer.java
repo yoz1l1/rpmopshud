@@ -108,11 +108,11 @@ public final class CardRenderer {
 
         if (interactive && c.state == State.ACTIVE && out != null) {
             int by = y + 44;
-            Ui.Btn acc = new Ui.Btn(x + 32, by, 54, 13, "Принять", 0xFF237A50,
+            Ui.Btn acc = new Ui.Btn(x + 32, by, 70, 14, "Принять", 0xFF237A50,
                     () -> RpmOpsHudClient.ACCEPTOR.start(c));
-            Ui.Btn reject = new Ui.Btn(x + 90, by, 62, 13, "Отклонить", 0xFF805044,
-                    () -> { c.hidden = true; RpmOpsHudClient.toast("Уведомление скрыто локально; серверный вызов не отменён."); });
-            Ui.Btn hid = new Ui.Btn(x + 156, by, 48, 13, "Скрыть", 0xFF303D4C, () -> c.hidden = true);
+            Ui.Btn reject = new Ui.Btn(x + 108, by, 78, 14, "Отклонить", 0xFF805044,
+                    () -> RpmOpsHudClient.ACCEPTOR.startReject(c));
+            Ui.Btn hid = new Ui.Btn(x + 192, by, 62, 14, "Скрыть", 0xFF303D4C, () -> c.hidden = true);
             Ui.drawBtn(ctx, tr, acc, mx, my);
             Ui.drawBtn(ctx, tr, reject, mx, my);
             Ui.drawBtn(ctx, tr, hid, mx, my);
