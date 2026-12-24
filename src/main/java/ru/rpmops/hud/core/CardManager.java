@@ -94,7 +94,7 @@ public final class CardManager {
         CallCard oldest = null;
         for (CallCard card : cards) {
             String faction = card.faction == null ? "" : card.faction.toLowerCase(java.util.Locale.ROOT);
-            if (!faction.contains("больниц") || (card.state != State.ACTIVE && card.state != State.ACCEPTING)) continue;
+            if (!(faction.contains("больниц") || faction.contains("мед"))\n                    || (card.state != State.ACTIVE && card.state != State.ACCEPTING)) continue;
             if (oldest == null || card.createdMs < oldest.createdMs) oldest = card;
         }
         if (oldest != null) removeAccepted(oldest, oldest.caller);
