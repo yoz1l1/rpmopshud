@@ -11,9 +11,9 @@ import java.util.regex.Pattern;
 /** Receives announcements from both server/system and player-chat channels. */
 public final class ChatInterceptor {
     private static final Pattern FORMATTING = Pattern.compile("(?i)§[0-9A-FK-ORX]");
-    private static final Pattern INVISIBLE = Pattern.compile("[\\u200B-\\u200F\\uFEFF]");
+    private static final Pattern INVISIBLE = Pattern.compile("[\\u200B-\\u200F\\u202A-\\u202E\\u2060\\uFEFF]");
     private static final Pattern ACCEPTED_CALLER = Pattern.compile("(?iu)вызов\\s+игрока\\s+(.+?)\\s*[.!?,;:]*\\s*$");
-    private static final Pattern HOSPITAL_ACCEPTED = Pattern.compile("(?iu)\\[\\s*ВЫЗОВЫ\\s+Больница\\s*\\]\\s*Сотрудник\\s+.+?\\s+принял\\s+вызов\\s*\\.?\\s*$");
+    private static final Pattern HOSPITAL_ACCEPTED = Pattern.compile("(?iu)\\[\\s*ВЫЗОВЫ\\s+Больница\\s*\\]\\s*Сотрудник\\s+.+?\\s+принял\\s+вызов");
 
     private ChatInterceptor() {}
 
@@ -34,7 +34,12 @@ public final class ChatInterceptor {
         String raw = message.getString();
         // Formatting codes may be embedded between ordinary words by the server, e.g.
         // "от§a Харви§f по причине §aупал§f". Strip only for parsing; keep chat untouched.
-        String normalized = INVISIBLE.matcher(FORMATTING.matcher(raw).replaceAll("")).replaceAll("");
+        String normalized = INVISIBLE.matcher(FORMATTING.matcher(raw).replaceAll(""))
+                .replaceAll("")
+                .replace('\u00A0', ' ')
+                .replace('\u202F', ' ')
+                .replaceAll("\\s+", " ")
+                .trim();
         Matcher call = cfg.callRe().matcher(normalized);
         if (call.find()) {
             RpmOpsHudClient.CARDS.add(
