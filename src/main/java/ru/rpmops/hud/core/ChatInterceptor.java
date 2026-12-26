@@ -14,6 +14,8 @@ public final class ChatInterceptor {
     private static final Pattern INVISIBLE = Pattern.compile("[\\u200B-\\u200F\\u202A-\\u202E\\u2060\\uFEFF]");
     private static final Pattern ACCEPTED_CALLER = Pattern.compile("(?iu)вызов\\s+игрока\\s+(.+?)\\s*[.!?,;:]*\\s*$");
     private static final Pattern ACCEPTED_FACTION = Pattern.compile("(?iu)\\[\\s*ВЫЗОВЫ\\s+([^\\]]+?)\\s*\\].{0,180}?\\bпринял(?:и)?\\s+вызов\\b");
+    private static String lastAcceptanceFingerprint = "";
+    private static long lastAcceptanceAt;
 
     private ChatInterceptor() {}
 
@@ -53,7 +55,9 @@ public final class ChatInterceptor {
         // accepting employee, so employee name changes do not affect matching.
         Matcher configuredAccepted = cfg.acceptedRe().matcher(normalized);
         if (configuredAccepted.find() && configuredAccepted.groupCount() >= 1) {
-            RpmOpsHudClient.CARDS.onAcceptedFactionCall(configuredAccepted.group(1));
+            if (markAcceptanceOnce(normalized)) {
+                RpmOpsHudClient.CARDS.onAcceptedFactionCall(configuredAccepted.group(1));
+            }
             return true;
         }
 
@@ -61,7 +65,9 @@ public final class ChatInterceptor {
         // slightly different employee wording. Faction, not employee name, is the key.
         Matcher factionAccepted = ACCEPTED_FACTION.matcher(normalized);
         if (factionAccepted.find()) {
-            RpmOpsHudClient.CARDS.onAcceptedFactionCall(factionAccepted.group(1));
+            if (markAcceptanceOnce(normalized)) {
+                RpmOpsHudClient.CARDS.onAcceptedFactionCall(factionAccepted.group(1));
+            }
             return true;
         }
 
@@ -70,11 +76,29 @@ public final class ChatInterceptor {
         if (lower.contains("принял вызов") || lower.contains("приняли вызов")) {
             Matcher acceptedCaller = ACCEPTED_CALLER.matcher(normalized);
             if (acceptedCaller.find()) {
-                RpmOpsHudClient.CARDS.onAcceptedCaller(acceptedCaller.group(1).trim());
+                if (markAcceptanceOnce(normalized)) {
+                    RpmOpsHudClient.CARDS.onAcceptedCaller(acceptedCaller.group(1).trim());
+                }
+                return true;
+            }
+            if (lower.contains("сотрудник") && markAcceptanceOnce(normalized)) {
+                RpmOpsHudClient.CARDS.onAcceptedActiveProfileCall();
                 return true;
             }
         }
 
+        return true;
+    }
+
+    /** The same system announcement can arrive through both Fabric receive channels. */
+    private static boolean markAcceptanceOnce(String message) {
+        long now = System.currentTimeMillis();
+        String fingerprint = message == null ? "" : message.trim().toLowerCase(java.util.Locale.ROOT);
+        if (fingerprint.equals(lastAcceptanceFingerprint) && now - lastAcceptanceAt < 2000L) {
+            return false;
+        }
+        lastAcceptanceFingerprint = fingerprint;
+        lastAcceptanceAt = now;
         return true;
     }
 }
