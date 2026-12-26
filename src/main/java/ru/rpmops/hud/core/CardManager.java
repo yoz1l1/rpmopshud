@@ -103,6 +103,17 @@ public final class CardManager {
         if (oldest != null) removeAccepted(oldest, oldest.caller);
     }
 
+    /** Fallback when the server omits the faction tag but announces a staff acceptance. */
+    public void onAcceptedActiveProfileCall() {
+        CallCard oldest = null;
+        for (CallCard card : cards) {
+            if ((card.state != State.ACTIVE && card.state != State.ACCEPTING)
+                    || !isForActiveProfile(card.faction)) continue;
+            if (oldest == null || card.createdMs < oldest.createdMs) oldest = card;
+        }
+        if (oldest != null) removeAccepted(oldest, oldest.caller);
+    }
+
     private static String normalizeFaction(String value) {
         if (value == null) return "";
         return value.toLowerCase(java.util.Locale.ROOT)
