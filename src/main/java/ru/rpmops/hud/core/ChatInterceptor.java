@@ -13,7 +13,7 @@ public final class ChatInterceptor {
     private static final Pattern FORMATTING = Pattern.compile("(?i)§[0-9A-FK-ORX]");
     private static final Pattern INVISIBLE = Pattern.compile("[\\u200B-\\u200F\\u202A-\\u202E\\u2060\\uFEFF]");
     private static final Pattern ACCEPTED_CALLER = Pattern.compile("(?iu)вызов\\s+игрока\\s+(.+?)\\s*[.!?,;:]*\\s*$");
-    private static final Pattern HOSPITAL_ACCEPTED = Pattern.compile("(?iu)\\[\\s*ВЫЗОВЫ\\s+Больница\\s*\\]\\s*Сотрудник\\s+.+?\\s+принял\\s+вызов");
+    private static final Pattern ACCEPTED_FACTION = Pattern.compile("(?iu)\\[\\s*ВЫЗОВЫ\\s+([^\\]]+?)\\s*\\].{0,180}?\\bпринял(?:и)?\\s+вызов\\b");
 
     private ChatInterceptor() {}
 
@@ -49,22 +49,29 @@ public final class ChatInterceptor {
             return true; // Call announcements must remain visible in the vanilla chat.
         }
 
-        // Server formats both self and other-player acceptance as:
-        // "Вы приняли вызов игрока <caller>" / "<employee> принял вызов игрока <caller>".
-        // Match the caller (the person who requested help), not the employee who accepted.
-        // This hospital-specific server message has no caller identifier, only the accepting employee.
-        // Match it separately and retire the oldest active hospital call (FIFO fallback).
-        if (HOSPITAL_ACCEPTED.matcher(normalized).find()) {
-            RpmOpsHudClient.CARDS.onAcceptedHospitalCall();
+        // First use the configurable server pattern. It captures the faction and
+        // accepting employee, so employee name changes do not affect matching.
+        Matcher configuredAccepted = cfg.acceptedRe().matcher(normalized);
+        if (configuredAccepted.find() && configuredAccepted.groupCount() >= 1) {
+            RpmOpsHudClient.CARDS.onAcceptedFactionCall(configuredAccepted.group(1));
             return true;
         }
 
+        // Fallback for faction announcements with extra prefixes/components or
+        // slightly different employee wording. Faction, not employee name, is the key.
+        Matcher factionAccepted = ACCEPTED_FACTION.matcher(normalized);
+        if (factionAccepted.find()) {
+            RpmOpsHudClient.CARDS.onAcceptedFactionCall(factionAccepted.group(1));
+            return true;
+        }
+
+        // Some server variants identify the caller instead of the accepting faction.
         String lower = normalized.toLowerCase(java.util.Locale.ROOT);
         if (lower.contains("принял вызов") || lower.contains("приняли вызов")) {
             Matcher acceptedCaller = ACCEPTED_CALLER.matcher(normalized);
             if (acceptedCaller.find()) {
                 RpmOpsHudClient.CARDS.onAcceptedCaller(acceptedCaller.group(1).trim());
-                return true; // Keep acceptance messages visible in chat as well.
+                return true;
             }
         }
 
