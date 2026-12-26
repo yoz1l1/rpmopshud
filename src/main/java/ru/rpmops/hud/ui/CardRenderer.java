@@ -60,8 +60,6 @@ public final class CardRenderer {
         int contentLines = status != null
                 ? Math.max(1, wrap(tr, status, width - 42).size())
                 : Math.max(1, wrap(tr, c.reason, width - 42).size());
-        nameLines = Math.min(3, nameLines);
-        contentLines = Math.min(8, contentLines);
         return Math.max(82, 15 + nameLines * 10 + contentLines * 10 + 27);
     }
 
@@ -99,7 +97,7 @@ public final class CardRenderer {
         int textWidth = w - 42;
         int lineY = y + 18;
         List<OrderedText> names = wrap(tr, c.caller, textWidth);
-        int maxNameLines = interactive ? 3 : 1;
+        int maxNameLines = interactive ? names.size() : 1;
         for (int i = 0; i < Math.min(maxNameLines, names.size()); i++) {
             ctx.drawText(tr, names.get(i), tx, lineY + i * 10, 0xFFFFFFFF, i == 0);
         }
@@ -108,7 +106,7 @@ public final class CardRenderer {
         String content = status != null ? status : c.reason;
         int contentY = lineY + (interactive ? Math.min(maxNameLines, names.size()) * 10 + 1 : 12);
         List<OrderedText> lines = wrap(tr, content, textWidth);
-        int maxContentLines = interactive ? 8 : 2;
+        int maxContentLines = interactive ? lines.size() : 2;
         for (int i = 0; i < Math.min(maxContentLines, lines.size()); i++) {
             int color = status != null
                     ? (c.state == State.ACCEPTED_BY_ME ? Ui.solid(cfg.okColor())
