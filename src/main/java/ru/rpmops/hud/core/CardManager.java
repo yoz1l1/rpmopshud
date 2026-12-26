@@ -208,6 +208,33 @@ public final class CardManager {
         return Math.max(0, total - max);
     }
 
+    /**
+     * Reconcile locally tracked calls against the live /calls inventory.
+     * Only active calls in the selected profile are considered.
+     */
+    public void reconcileWithServerMenu(java.util.Set<String> visibleCallers) {
+        if (visibleCallers == null) return;
+        Iterator<CallCard> it = cards.iterator();
+        while (it.hasNext()) {
+            CallCard card = it.next();
+            if (!isForActiveProfile(card.faction)
+                    || (card.state != State.ACTIVE && card.state != State.ACCEPTING)) continue;
+            String caller = normalizeName(card.caller);
+            if (caller.isEmpty()) continue;
+            boolean found = false;
+            for (String entry : visibleCallers) {
+                if (entry.contains(caller)) {
+                    found = true;
+                    break;
+                }
+            }
+            if (!found) {
+                RpmOpsHudClient.ACCEPTOR.cancelForCaller(card.caller);
+                it.remove();
+            }
+        }
+    }
+
     /** Drop server-specific cards when the client disconnects. */
     public void clear() {
         cards.clear();
