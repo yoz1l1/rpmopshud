@@ -10,6 +10,7 @@ import ru.rpmops.hud.config.HudConfig;
 import ru.rpmops.hud.model.CallCard;
 import ru.rpmops.hud.model.CallCard.State;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /** Рисует карточку вызова. Один и тот же код для HUD и для режима с курсором. */
@@ -48,10 +49,26 @@ public final class CardRenderer {
         }
     }
 
+    private static List<OrderedText> wrap(TextRenderer tr, String value, int width) {
+        return tr.wrapLines(Text.literal(value == null ? "" : value), Math.max(40, width));
+    }
+
+    /** Height is content-driven only for the chat notification; the regular HUD stays compact. */
+    public static int height(TextRenderer tr, CallCard c, int width, long now) {
+        String status = statusLine(c, now);
+        int nameLines = Math.max(1, wrap(tr, c.caller, width - 42).size());
+        int contentLines = status != null
+                ? Math.max(1, wrap(tr, status, width - 42).size())
+                : Math.max(1, wrap(tr, c.reason, width - 42).size());
+        nameLines = Math.min(3, nameLines);
+        contentLines = Math.min(8, contentLines);
+        return Math.max(82, 15 + nameLines * 10 + contentLines * 10 + 27);
+    }
+
     public static void draw(DrawContext ctx, TextRenderer tr, CallCard c, int x, int y, int w,
                             boolean interactive, int mx, int my, List<Ui.Btn> out, long now) {
         HudConfig cfg = RpmOpsHudClient.config;
-        // Smooth short slide-in on arrival; the same offset is used for drawing and hitboxes.
+        int cardHeight = interactive ? height(tr, c, w, now) : H;
         float enter = Math.max(0f, Math.min(1f, (now - c.createdMs) / 260f));
         float inverseEnter = 1f - enter;
         float easedEnter = 1f - inverseEnter * inverseEnter * inverseEnter;
@@ -59,10 +76,10 @@ public final class CardRenderer {
         long rem = c.remainingMs(now);
         int stripe = stripeColor(c, rem, cfg);
 
-        Ui.roundedRect(ctx, x + 1, y + 3, w, H, 9, 0x44000000);
-        Ui.roundedRect(ctx, x, y, w, H, 9, 0xCC26374A);
-        Ui.roundedRect(ctx, x + 1, y + 1, w - 2, H - 2, 8, Ui.argb(0x0D1117, cfg.opacity));
-        Ui.roundedRect(ctx, x + 1, y + 7, 3, H - 14, 2, Ui.solid(stripe));
+        Ui.roundedRect(ctx, x + 1, y + 3, w, cardHeight, 9, 0x44000000);
+        Ui.roundedRect(ctx, x, y, w, cardHeight, 9, 0xCC26374A);
+        Ui.roundedRect(ctx, x + 1, y + 1, w - 2, cardHeight - 2, 8, Ui.argb(0x0D1117, cfg.opacity));
+        Ui.roundedRect(ctx, x + 1, y + 7, 3, cardHeight - 14, 2, Ui.solid(stripe));
 
         HudConfig.FactionStyle st = cfg.styleFor(c.faction);
         int ic = HudConfig.rgb(st.color, 0x8B949E);
@@ -73,42 +90,43 @@ public final class CardRenderer {
         boolean live = c.state == State.ACTIVE || c.state == State.ACCEPTING;
         String timer = live ? Ui.mmss(rem) : "";
         int tw = tr.getWidth(timer);
-        // Timer occupies its own upper row; long full names never collide with it.
         if (live) {
             Ui.roundedRect(ctx, x + w - tw - 18, y + 4, tw + 12, 13, 5, 0x332D4055);
             ctx.drawText(tr, timer, x + w - 8 - tw, y + 6, Ui.solid(stripe), true);
         }
 
-        String name = tr.trimToWidth(c.caller, Math.max(20, w - 42));
-        ctx.drawText(tr, Text.literal(name).formatted(Formatting.BOLD), x + 32, y + 20, 0xFFFFFFFF, false);
-
         int tx = x + 32;
-        int tmax = w - 42;
-        int ty = y + 32;
+        int textWidth = w - 42;
+        int lineY = y + 18;
+        List<OrderedText> names = wrap(tr, c.caller, textWidth);
+        int maxNameLines = interactive ? 3 : 1;
+        for (int i = 0; i < Math.min(maxNameLines, names.size()); i++) {
+            ctx.drawText(tr, names.get(i), tx, lineY + i * 10, 0xFFFFFFFF, i == 0);
+        }
+
         String status = statusLine(c, now);
-        if (status != null) {
-            int col = c.state == State.ACCEPTED_BY_ME ? Ui.solid(cfg.okColor())
-                    : (c.state == State.FAILED ? Ui.solid(cfg.dangerColor()) : Ui.solid(cfg.warnColor()));
-            if (c.state == State.TAKEN) col = 0xFF8B949E;
-            ctx.drawText(tr, tr.trimToWidth(status, tmax), tx, ty, col, false);
-        } else if (interactive) {
-            ctx.drawText(tr, tr.trimToWidth(c.reason, tmax), tx, ty, 0xFFAEB7C2, false);
-        } else {
-            List<OrderedText> lines = tr.wrapLines(Text.literal(c.reason), tmax);
-            for (int i = 0; i < Math.min(2, lines.size()); i++) {
-                ctx.drawText(tr, lines.get(i), tx, ty + i * 10, 0xFFAEB7C2, false);
-            }
+        String content = status != null ? status : c.reason;
+        int contentY = lineY + (interactive ? Math.min(maxNameLines, names.size()) * 10 + 1 : 12);
+        List<OrderedText> lines = wrap(tr, content, textWidth);
+        int maxContentLines = interactive ? 8 : 2;
+        for (int i = 0; i < Math.min(maxContentLines, lines.size()); i++) {
+            int color = status != null
+                    ? (c.state == State.ACCEPTED_BY_ME ? Ui.solid(cfg.okColor())
+                    : c.state == State.FAILED ? Ui.solid(cfg.dangerColor())
+                    : c.state == State.TAKEN ? 0xFF8B949E : Ui.solid(cfg.warnColor()))
+                    : 0xFFAEB7C2;
+            ctx.drawText(tr, lines.get(i), tx, contentY + i * 10, color, false);
         }
 
         if (live) {
             float f = Math.min(1f, rem / (float) c.lifetimeMs());
-            int progressY = interactive ? y + 41 : y + H - 4;
+            int progressY = interactive ? y + cardHeight - 22 : y + H - 4;
             Ui.roundedRect(ctx, x + 7, progressY, w - 14, 2, 1, 0x40FFFFFF);
             Ui.roundedRect(ctx, x + 7, progressY, Math.max(0, (int) ((w - 14) * f)), 2, 1, Ui.solid(stripe));
         }
 
         if (interactive && c.state == State.ACTIVE && out != null) {
-            int by = y + 44;
+            int by = y + cardHeight - 18;
             Ui.Btn acc = new Ui.Btn(x + 32, by, 70, 14, "Принять", 0xFF237A50,
                     () -> RpmOpsHudClient.ACCEPTOR.start(c));
             Ui.Btn reject = new Ui.Btn(x + 108, by, 78, 14, "Отклонить", 0xFF805044,
