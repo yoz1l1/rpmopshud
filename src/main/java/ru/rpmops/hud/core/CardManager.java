@@ -87,18 +87,37 @@ public final class CardManager {
     }
 
     /**
-     * Hospital acceptance announcements from this server do not include the caller name.
-     * In that case the oldest active hospital call is the best available match (FIFO).
+     * Faction acceptance announcements often identify the employee, not the caller.
+     * Match the faction from the server message and retire its oldest active call (FIFO).
      */
-    public void onAcceptedHospitalCall() {
+    public void onAcceptedFactionCall(String acceptedFaction) {
+        String factionKey = normalizeFaction(acceptedFaction);
+        if (factionKey.isEmpty()) return;
         CallCard oldest = null;
         for (CallCard card : cards) {
-            String faction = card.faction == null ? "" : card.faction.toLowerCase(java.util.Locale.ROOT);
-            if (!(faction.contains("больниц") || faction.contains("мед"))
-                    || (card.state != State.ACTIVE && card.state != State.ACCEPTING)) continue;
+            if (card.state != State.ACTIVE && card.state != State.ACCEPTING) continue;
+            String cardFaction = normalizeFaction(card.faction);
+            if (!sameFaction(factionKey, cardFaction)) continue;
             if (oldest == null || card.createdMs < oldest.createdMs) oldest = card;
         }
         if (oldest != null) removeAccepted(oldest, oldest.caller);
+    }
+
+    private static String normalizeFaction(String value) {
+        if (value == null) return "";
+        return value.toLowerCase(java.util.Locale.ROOT)
+                .replaceAll("[^\\p{L}\\p{N}]+", " ").trim().replaceAll("\\s+", " ");
+    }
+
+    private static boolean sameFaction(String a, String b) {
+        if (a.isEmpty() || b.isEmpty()) return false;
+        if (a.equals(b) || a.contains(b) || b.contains(a)) return true;
+        boolean aHospital = a.contains("больниц") || a.contains("мед");
+        boolean bHospital = b.contains("больниц") || b.contains("мед");
+        if (aHospital || bHospital) return aHospital && bHospital;
+        boolean aPolice = a.contains("цпд") || a.contains("полиц");
+        boolean bPolice = b.contains("цпд") || b.contains("полиц");
+        return aPolice && bPolice;
     }
 
     private void removeAccepted(CallCard card, String caller) {
