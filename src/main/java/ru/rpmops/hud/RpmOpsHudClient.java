@@ -4,6 +4,10 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.screen.ingame.HandledScreen;
+import net.minecraft.entity.player.PlayerInventory;
+import net.minecraft.item.ItemStack;
+import net.minecraft.screen.slot.Slot;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
 import net.minecraft.text.Text;
@@ -22,6 +26,9 @@ import ru.rpmops.hud.ui.HudLayer;
 import ru.rpmops.hud.ui.MainMenuScreen;
 
 import java.util.List;
+import java.util.HashSet;
+import java.util.Locale;
+import java.util.Set;
 
 public final class RpmOpsHudClient implements ClientModInitializer {
     public static final Logger LOG = LoggerFactory.getLogger("RPM Ops HUD");
@@ -35,6 +42,9 @@ public final class RpmOpsHudClient implements ClientModInitializer {
     public static KeyBinding KEY_ACCEPT_FIRST;
     public static KeyBinding KEY_DND;
     public static KeyBinding KEY_PROFILE;
+
+    private static Object lastCallsScreen;
+    private static int callsScreenTicks;
 
     @Override
     public void onInitializeClient() {
@@ -60,6 +70,7 @@ public final class RpmOpsHudClient implements ClientModInitializer {
         // These state machines must also tick while disconnected: otherwise a pending
         // accept/editor send can remain stuck forever after leaving a server.
         ACCEPTOR.tick(mc);
+        scanCallsMenu(mc);
         AdSender.tick(mc);
         AdBoardPanel.tick(mc);
         if (mc.player == null) {
@@ -77,6 +88,38 @@ public final class RpmOpsHudClient implements ClientModInitializer {
             CallCard c = CARDS.firstActive();
             if (c != null) ACCEPTOR.start(c);
         }
+    }
+
+    /**
+     * When /calls opens, wait for the server inventory to finish synchronizing,
+     * then compare tracked callers with the actual menu contents.
+     */
+    private static void scanCallsMenu(MinecraftClient mc) {
+        if (!(mc.currentScreen instanceof HandledScreen<?> screen)
+                || !screen.getTitle().getString().contains(config.callsMenuTitle)) {
+            lastCallsScreen = null;
+            callsScreenTicks = 0;
+            return;
+        }
+        if (lastCallsScreen != mc.currentScreen) {
+            lastCallsScreen = mc.currentScreen;
+            callsScreenTicks = 0;
+            return;
+        }
+        if (++callsScreenTicks != 10) return;
+
+        Set<String> menuText = new HashSet<>();
+        for (Slot slot : screen.getScreenHandler().slots) {
+            if (slot.inventory instanceof PlayerInventory) continue;
+            ItemStack stack = slot.getStack();
+            if (stack.isEmpty()) continue;
+            String text = ru.rpmops.hud.core.ItemText.joined(mc, stack)
+                    .toLowerCase(Locale.ROOT)
+                    .replaceAll("\\s+", " ")
+                    .trim();
+            if (!text.isEmpty()) menuText.add(text);
+        }
+        CARDS.reconcileWithServerMenu(menuText);
     }
 
     public static void toggleDnd() {
