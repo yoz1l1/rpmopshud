@@ -94,7 +94,7 @@ public final class ChatInterceptor {
     private static boolean markAcceptanceOnce(String message) {
         long now = System.currentTimeMillis();
         String fingerprint = message == null ? "" : message.trim().toLowerCase(java.util.Locale.ROOT);
-        if (fingerprint.equals(lastAcceptanceFingerprint) && now - lastAcceptanceAt < 2000L) {
+        if (fingerprint.equals(lastAcceptanceFingerprint) && now - lastAcceptanceAt < 180L) {
             return false;
         }
         lastAcceptanceFingerprint = fingerprint;
